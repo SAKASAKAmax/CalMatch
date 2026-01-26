@@ -5,9 +5,7 @@
  * - カレンダー全体のレイアウト管理
  * - 慣性スクロールによる日付ナビゲーション
  * - 各サブコンポーネントの統合
- * 
- * TODO Phase 5: Googleカレンダー連携
- * - 背景にGoogle予定を表示（読み取り専用）
+ * - Googleカレンダーイベントの取得・表示
  */
 'use client';
 
@@ -16,7 +14,7 @@ import CalendarHeader from './CalendarHeader';
 import TimeAxis from './TimeAxis';
 import WeekGrid from './WeekGrid';
 import UserLegend from './UserLegend';
-import { User, Availability } from '@/types';
+import { User, Availability, GoogleCalendarEvent } from '@/types';
 import { getWeekDays } from '@/utils/dateUtils';
 
 interface WeekCalendarProps {
@@ -24,6 +22,7 @@ interface WeekCalendarProps {
   availabilities: Availability[];
   currentUser?: User; // Phase 3: 現在操作中のユーザー
   showLegend?: boolean; // 下部の凡例を表示するか
+  showGoogleCalendar?: boolean; // Googleカレンダーを表示するか
   onAddAvailability?: (availability: Availability) => void;
   onUpdateAvailability?: (id: string, updates: Partial<Availability>) => void;
   onDeleteAvailability?: (id: string) => void;
@@ -34,12 +33,15 @@ export default function WeekCalendar({
   availabilities,
   currentUser,
   showLegend = true,
+  showGoogleCalendar = true,
   onAddAvailability,
   onUpdateAvailability,
   onDeleteAvailability,
 }: WeekCalendarProps) {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [scrollOffset, setScrollOffset] = useState(0);
+  const [googleEvents, setGoogleEvents] = useState<GoogleCalendarEvent[]>([]);
+  const [isLoadingEvents, setIsLoadingEvents] = useState(false);
   const hourHeight = 48;
   const containerRef = useRef<HTMLDivElement>(null);
   
@@ -53,6 +55,59 @@ export default function WeekCalendar({
   const scrollTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const weekDays = useMemo(() => getWeekDays(currentDate), [currentDate]);
+
+  // Googleカレンダーイベントの取得
+  useEffect(() => {
+    if (!showGoogleCalendar) return;
+
+    const fetchGoogleEvents = async () => {
+      try {
+        // ローカルストレージから選択済みカレンダーを取得
+        const savedCalendars = localStorage.getItem("calmatch_selected_calendars");
+        if (!savedCalendars) return;
+
+        const calendarIds = JSON.parse(savedCalendars) as string[];
+        if (calendarIds.length === 0) return;
+
+        setIsLoadingEvents(true);
+
+        // 週の開始と終了日を計算
+        const weekStart = new Date(weekDays[0].date);
+        weekStart.setHours(0, 0, 0, 0);
+        const weekEnd = new Date(weekDays[weekDays.length - 1].date);
+        weekEnd.setHours(23, 59, 59, 999);
+
+        const params = new URLSearchParams({
+          action: "events",
+          calendarIds: calendarIds.join(","),
+          timeMin: weekStart.toISOString(),
+          timeMax: weekEnd.toISOString(),
+        });
+
+        const res = await fetch(`/api/calendar?${params}`);
+        if (!res.ok) {
+          console.error("Googleカレンダーイベントの取得に失敗");
+          return;
+        }
+
+        const data = await res.json();
+        setGoogleEvents(data.events || []);
+      } catch (error) {
+        console.error("Googleカレンダーエラー:", error);
+      } finally {
+        setIsLoadingEvents(false);
+      }
+    };
+
+    fetchGoogleEvents();
+    
+    // ストレージ変更を監視（アカウント設定でカレンダーが変更された場合）
+    const handleStorageChange = () => {
+      fetchGoogleEvents();
+    };
+    window.addEventListener("storage", handleStorageChange);
+    return () => window.removeEventListener("storage", handleStorageChange);
+  }, [showGoogleCalendar, weekDays]);
 
   // 1日分のスクロール幅（ピクセル）
   const dayWidth = 120;
@@ -237,6 +292,7 @@ export default function WeekCalendar({
               availabilities={availabilities}
               hourHeight={hourHeight}
               currentUser={currentUser}
+              googleEvents={googleEvents}
               onAddAvailability={onAddAvailability}
               onUpdateAvailability={onUpdateAvailability}
               onDeleteAvailability={onDeleteAvailability}

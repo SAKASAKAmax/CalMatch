@@ -52,6 +52,9 @@ export default function EventPage({ params }: PageProps) {
   // 表示するユーザーのID（Set）
   const [visibleUserIds, setVisibleUserIds] = useState<Set<string>>(new Set());
   const [hasInitializedName, setHasInitializedName] = useState(false);
+  
+  // Googleカレンダー再取得用のキー
+  const [calendarRefreshKey, setCalendarRefreshKey] = useState(0);
 
   // ログインユーザーの表示名を初回のみ自動入力
   useEffect(() => {
@@ -152,6 +155,11 @@ export default function EventPage({ params }: PageProps) {
     });
   }, []);
 
+  // Googleカレンダーの選択が変わったらリフレッシュ
+  const handleGoogleCalendarChange = useCallback(() => {
+    setCalendarRefreshKey(prev => prev + 1);
+  }, []);
+
   // ゲスト名入力完了
   const handleGuestNameSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -180,22 +188,85 @@ export default function EventPage({ params }: PageProps) {
     setShowNameModal(false);
   };
 
-  // 空き日程追加
+  // 隣接するブロックを結合する関数
+  const mergeAdjacentBlocks = useCallback((
+    blocks: Availability[],
+    newBlock: Availability
+  ): { merged: Availability; toDelete: string[] } => {
+    // 同じユーザー・同じ日のブロックを取得
+    const sameUserSameDayBlocks = blocks.filter(b => 
+      b.userId === newBlock.userId &&
+      b.startAt.toDateString() === newBlock.startAt.toDateString()
+    );
+
+    let mergedStart = newBlock.startAt;
+    let mergedEnd = newBlock.endAt;
+    const toDelete: string[] = [];
+
+    for (const block of sameUserSameDayBlocks) {
+      // 隣接チェック（5分以内の差を許容）
+      const tolerance = 5 * 60 * 1000; // 5分
+
+      // 新ブロックの終了 ≈ 既存ブロックの開始（連続している）
+      if (Math.abs(mergedEnd.getTime() - block.startAt.getTime()) <= tolerance) {
+        mergedEnd = block.endAt > mergedEnd ? block.endAt : mergedEnd;
+        toDelete.push(block.id);
+      }
+      // 新ブロックの開始 ≈ 既存ブロックの終了（連続している）
+      else if (Math.abs(block.endAt.getTime() - mergedStart.getTime()) <= tolerance) {
+        mergedStart = block.startAt < mergedStart ? block.startAt : mergedStart;
+        toDelete.push(block.id);
+      }
+      // 完全に重なっている場合
+      else if (
+        (block.startAt <= mergedStart && block.endAt >= mergedEnd) ||
+        (mergedStart <= block.startAt && mergedEnd >= block.endAt) ||
+        (block.startAt < mergedEnd && block.endAt > mergedStart)
+      ) {
+        mergedStart = block.startAt < mergedStart ? block.startAt : mergedStart;
+        mergedEnd = block.endAt > mergedEnd ? block.endAt : mergedEnd;
+        toDelete.push(block.id);
+      }
+    }
+
+    return {
+      merged: { ...newBlock, startAt: mergedStart, endAt: mergedEnd },
+      toDelete,
+    };
+  }, []);
+
+  // 空き日程追加（自動結合機能付き）
   const handleAddAvailability = useCallback(async (availability: Availability) => {
+    // 隣接ブロックをチェック
+    const { merged, toDelete } = mergeAdjacentBlocks(availabilities, availability);
+
     const newAvailability = {
-      ...availability,
+      ...merged,
       scheduleId,
     };
 
-    // サーバーに保存
+    // 結合されたブロックをサーバーから削除
+    for (const id of toDelete) {
+      await fetch(`/api/schedules/${scheduleId}/availabilities`, {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ availabilityId: id }),
+      });
+    }
+
+    // 新しい（または結合した）ブロックをサーバーに保存
     await fetch(`/api/schedules/${scheduleId}/availabilities`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(newAvailability),
     });
 
-    setAvailabilities(prev => [...prev, newAvailability]);
-  }, [scheduleId]);
+    // ローカル状態を更新
+    setAvailabilities(prev => [
+      ...prev.filter(av => !toDelete.includes(av.id)),
+      newAvailability,
+    ]);
+  }, [scheduleId, availabilities, mergeAdjacentBlocks]);
 
   // 空き日程更新
   const handleUpdateAvailability = useCallback(async (id: string, updates: Partial<Availability>) => {
@@ -391,15 +462,18 @@ export default function EventPage({ params }: PageProps) {
             onToggleUser={handleToggleUser}
             currentUserId={currentUser.id}
             onDeleteParticipant={handleDeleteParticipant}
+            onGoogleCalendarChange={handleGoogleCalendarChange}
           />
 
           {/* カレンダー */}
           <div className="flex-1 overflow-hidden">
             <WeekCalendar
+              key={calendarRefreshKey}
               users={allUsers}
               availabilities={filteredAvailabilities}
               currentUser={currentUser}
               showLegend={false}
+              showGoogleCalendar={true}
               onAddAvailability={handleAddAvailability}
               onUpdateAvailability={handleUpdateAvailability}
               onDeleteAvailability={handleDeleteAvailability}

@@ -15,7 +15,7 @@
 'use client';
 
 import { useState, useRef, useCallback, useEffect } from 'react';
-import { User, Availability, WeekDay } from '@/types';
+import { User, Availability, WeekDay, GoogleCalendarEvent } from '@/types';
 import { isSameDay } from '@/utils/dateUtils';
 import AvailabilityBlock from './AvailabilityBlock';
 
@@ -25,6 +25,7 @@ interface WeekGridProps {
   availabilities: Availability[];
   hourHeight: number;
   currentUser?: User; // Phase 3: 現在操作中のユーザー
+  googleEvents?: GoogleCalendarEvent[]; // Phase 5: Googleカレンダーイベント
   onAddAvailability?: (availability: Availability) => void;
   onUpdateAvailability?: (id: string, updates: Partial<Availability>) => void;
   onDeleteAvailability?: (id: string) => void;
@@ -99,6 +100,7 @@ export default function WeekGrid({
   availabilities,
   hourHeight,
   currentUser: currentUserProp,
+  googleEvents = [],
   onAddAvailability,
   onUpdateAvailability,
   onDeleteAvailability,
@@ -481,6 +483,19 @@ export default function WeekGrid({
     return availabilities.filter((av) => isSameDay(av.startAt, day));
   };
 
+  // 特定の日のGoogleカレンダーイベントを取得
+  const getGoogleEventsForDay = (day: Date): GoogleCalendarEvent[] => {
+    return googleEvents.filter((event) => {
+      if (event.isAllDay) {
+        // 終日イベントの場合はdate部分だけで比較
+        const eventDate = new Date(event.start);
+        return isSameDay(eventDate, day);
+      }
+      const eventStart = new Date(event.start);
+      return isSameDay(eventStart, day);
+    });
+  };
+
   // ユーザーIDから色を取得
   const getUserColor = (userId: string): string => {
     const user = users.find((u) => u.id === userId);
@@ -533,6 +548,7 @@ export default function WeekGrid({
     >
       {weekDays.map((day, dayIndex) => {
         const dayAvailabilities = getAvailabilitiesForDay(day.date);
+        const dayGoogleEvents = getGoogleEventsForDay(day.date);
 
         return (
           <div
@@ -589,7 +605,7 @@ export default function WeekGrid({
             {/* ドラッグ中のプレビューブロック */}
             {dragState && dragState.dayIndex === dayIndex && (
               <div
-                className="absolute left-[5%] w-[90%] rounded-md pointer-events-none"
+                className="absolute left-[5%] w-[90%] rounded-md pointer-events-none z-30"
                 style={{
                   top: `${dragState.startTime * hourHeight}px`,
                   height: `${(dragState.endTime - dragState.startTime) * hourHeight}px`,
@@ -604,6 +620,59 @@ export default function WeekGrid({
                 </div>
               </div>
             )}
+
+            {/* Googleカレンダーイベント（背景） */}
+            {dayGoogleEvents.map((event) => {
+              if (event.isAllDay) {
+                // 終日イベントは上部に表示
+                return (
+                  <div
+                    key={event.id}
+                    className="absolute left-[2%] w-[96%] rounded-sm pointer-events-none z-5"
+                    style={{
+                      top: '2px',
+                      height: '20px',
+                      backgroundColor: '#E5E7EB',
+                      borderLeft: '3px solid #9CA3AF',
+                    }}
+                    title={event.summary}
+                  >
+                    <p className="text-[10px] text-gray-600 truncate px-1 leading-5">
+                      {event.summary}
+                    </p>
+                  </div>
+                );
+              }
+
+              // 時間指定イベント
+              const eventStart = new Date(event.start);
+              const eventEnd = new Date(event.end);
+              const startDecimal = toDecimalHour(eventStart.getHours(), eventStart.getMinutes());
+              const endDecimal = getEndDecimalHour(eventEnd, eventStart);
+
+              return (
+                <div
+                  key={event.id}
+                  className="absolute right-[2%] w-[40%] rounded-sm pointer-events-none z-5 opacity-60"
+                  style={{
+                    top: `${startDecimal * hourHeight}px`,
+                    height: `${Math.max(0.5, endDecimal - startDecimal) * hourHeight}px`,
+                    backgroundColor: '#FEE2E2',
+                    borderLeft: '3px solid #EF4444',
+                  }}
+                  title={`${event.summary}\n${formatTime(startDecimal)} - ${formatTime(endDecimal)}`}
+                >
+                  <div className="p-1 overflow-hidden h-full">
+                    <p className="text-[10px] text-red-700 font-medium truncate leading-tight">
+                      {event.summary}
+                    </p>
+                    <p className="text-[9px] text-red-500 leading-tight">
+                      {formatTime(startDecimal)}-{formatTime(endDecimal)}
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
 
             {/* 空き時間ブロック */}
             {dayAvailabilities.map((av, index) => {

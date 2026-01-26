@@ -54,3 +54,26 @@ export interface GuestUser {
   scheduleId: string;
   email?: string; // ログインユーザーの場合はメールアドレスを保存
 }
+
+// Phase 5: Googleカレンダー型
+export interface GoogleCalendar {
+  id: string;
+  summary: string;
+  description?: string;
+  backgroundColor: string;
+  foregroundColor: string;
+  primary: boolean;
+  selected: boolean;
+  accessRole: 'owner' | 'writer' | 'reader' | 'freeBusyReader';
+}
+
+// Phase 5: Googleカレンダーイベント型
+export interface GoogleCalendarEvent {
+  id: string;
+  calendarId: string;
+  summary: string;
+  start: string;
+  end: string;
+  isAllDay: boolean;
+  htmlLink?: string;
+}
