@@ -63,22 +63,24 @@ export default function WeekGrid({ weekStart, today, eventId }: WeekGridProps) {
     };
 
     return (
-        <div className="flex flex-col h-full w-full">
+        <div className="flex flex-col h-full w-full bg-white">
             {/* Day Headers */}
-            <div className="flex border-b border-[#e0e0e0] bg-white flex-shrink-0">
-                <div className="w-14 flex-shrink-0 border-r border-[#e0e0e0]" />
+            <div className="flex border-b border-[var(--color-border)] bg-white flex-shrink-0">
+                <div className="w-16 flex-shrink-0 border-r border-[var(--color-border)]" />
                 {DAYS.map((i) => {
                     const date = addDays(weekStart, i);
                     const isToday = isSameDay(date, today);
                     return (
-                        <div key={i} className="flex-1 py-2 text-center border-r border-[#e0e0e0] last:border-r-0">
-                            <div className="text-[10px] font-medium uppercase text-[#9b9b9b] mb-1">
+                        <div key={i} className="flex-1 py-3 text-center border-r border-[var(--color-border)] last:border-r-0">
+                            <div className="text-xs font-semibold uppercase text-[var(--color-text-tertiary)] mb-1.5 tracking-wide">
                                 {format(date, 'EEE', { locale: ja })}
                             </div>
                             <div
                                 className={clsx(
-                                    "w-7 h-7 mx-auto flex items-center justify-center rounded-full text-sm",
-                                    isToday ? "bg-[#eb5757] text-white font-semibold" : "text-[#37352f]"
+                                    "w-8 h-8 mx-auto flex items-center justify-center rounded-full text-sm font-semibold transition-all",
+                                    isToday 
+                                        ? "bg-[var(--color-primary)] text-white shadow-md" 
+                                        : "text-[var(--color-text-primary)] hover:bg-[var(--color-surface-hover)]"
                                 )}
                             >
                                 {format(date, 'd')}
@@ -89,14 +91,16 @@ export default function WeekGrid({ weekStart, today, eventId }: WeekGridProps) {
             </div>
 
             {/* Grid */}
-            <div ref={scrollContainerRef} className="flex-1 overflow-y-auto">
+            <div ref={scrollContainerRef} className="flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent">
                 <div className="flex min-h-[1440px]">
                     {/* Time Axis */}
-                    <div className="w-14 flex-shrink-0 border-r border-[#e0e0e0] bg-white">
+                    <div className="w-16 flex-shrink-0 border-r border-[var(--color-border)] bg-[var(--color-surface)]">
                         {HOURS.map((hour) => (
-                            <div key={hour} className="h-[60px] relative pr-2 pt-1 text-right">
+                            <div key={hour} className="h-[60px] relative pr-2.5 pt-0.5 text-right">
                                 {hour > 0 && (
-                                    <span className="text-[10px] text-[#9b9b9b]">{hour}</span>
+                                    <span className="text-xs text-[var(--color-text-tertiary)] font-medium">
+                                        {hour}
+                                    </span>
                                 )}
                             </div>
                         ))}
@@ -112,8 +116,8 @@ export default function WeekGrid({ weekStart, today, eventId }: WeekGridProps) {
                                 <div
                                     key={dayIndex}
                                     className={clsx(
-                                        "flex-1 border-r border-[#e0e0e0] last:border-r-0 relative cursor-crosshair",
-                                        isToday ? "bg-[#fef9f5]" : "bg-white"
+                                        "flex-1 border-r border-[var(--color-border)] last:border-r-0 relative cursor-crosshair transition-colors",
+                                        isToday ? "bg-[var(--color-calendar-today)]" : "bg-white hover:bg-[var(--color-surface)]"
                                     )}
                                     onMouseDown={(e) => handleMouseDown(e, dayIndex)}
                                     onMouseMove={(e) => handleMouseMove(e, dayIndex)}
@@ -124,7 +128,7 @@ export default function WeekGrid({ weekStart, today, eventId }: WeekGridProps) {
                                     {HOURS.map((hour) => (
                                         <div 
                                             key={hour}
-                                            className="absolute w-full border-b border-[#f0f0f0]" 
+                                            className="absolute w-full border-b border-[var(--color-calendar-line)]" 
                                             style={{ top: `${hour * 60}px` }}
                                         />
                                     ))}
@@ -150,7 +154,7 @@ export default function WeekGrid({ weekStart, today, eventId }: WeekGridProps) {
                                             start={Math.min(selection.start, selection.end)}
                                             end={Math.max(selection.start, selection.end)}
                                             title="空き時間"
-                                            color="#0b6cff"
+                                            color="var(--color-primary)"
                                             isGhost={true}
                                         />
                                     )}
@@ -162,8 +166,8 @@ export default function WeekGrid({ weekStart, today, eventId }: WeekGridProps) {
                                             style={{ top: `${currentTime.getHours() * 60 + currentTime.getMinutes()}px` }}
                                         >
                                             <div className="flex items-center">
-                                                <div className="w-2 h-2 bg-[#eb5757] rounded-full -ml-1" />
-                                                <div className="flex-1 border-t-2 border-[#eb5757]" />
+                                                <div className="w-2.5 h-2.5 bg-[var(--color-danger)] rounded-full -ml-1.5 shadow-sm" />
+                                                <div className="flex-1 border-t-2 border-[var(--color-danger)]" />
                                             </div>
                                         </div>
                                     )}

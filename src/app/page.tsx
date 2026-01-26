@@ -1,39 +1,62 @@
 import Link from "next/link";
-import { Calendar } from "lucide-react";
+import { Calendar, Users, Clock } from "lucide-react";
 
 export default function Home() {
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center p-8 bg-[#fafafa]">
-      <main className="z-10 flex flex-col items-center text-center max-w-2xl w-full">
-        <div className="mb-12">
-          <h1 className="text-5xl font-bold mb-4 text-[#37352f]">
+    <div className="min-h-screen bg-gradient-to-br from-[#fafafa] to-white">
+      <div className="max-w-6xl mx-auto px-6 py-20">
+        {/* Hero */}
+        <div className="text-center mb-16">
+          <div className="inline-block mb-6">
+            <div className="w-16 h-16 bg-gradient-to-br from-[#1d9bf0] to-[#0f7dc4] rounded-2xl flex items-center justify-center shadow-lg">
+              <Calendar className="w-8 h-8 text-white" strokeWidth={2} />
+            </div>
+          </div>
+          <h1 className="text-5xl font-bold mb-4 tracking-tight">
             CalMatch
           </h1>
-          <p className="text-lg text-[#9b9b9b] mb-8">
-            日程調整をシンプルに
+          <p className="text-xl text-[var(--color-text-secondary)] mb-10 max-w-2xl mx-auto">
+            チームの予定を簡単に調整。<br />ドラッグして空き時間を共有するだけ。
           </p>
+          <Link href="/events/new">
+            <button className="bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-white font-semibold px-8 py-4 rounded-xl shadow-lg hover:shadow-xl transition-all text-lg inline-flex items-center gap-3 group">
+              <Calendar className="w-5 h-5 group-hover:scale-110 transition-transform" />
+              新しいイベントを作成
+            </button>
+          </Link>
         </div>
 
-        <Link href="/events/new" className="w-full max-w-md">
-          <button className="w-full bg-[#37352f] text-white font-semibold py-4 px-8 rounded-lg hover:bg-[#2f2d29] transition-colors flex items-center justify-center gap-3 text-lg">
-            <Calendar className="w-6 h-6" />
-            新しいイベントを作成
-          </button>
-        </Link>
-
-        <div className="mt-16 grid grid-cols-1 md:grid-cols-3 gap-6 w-full">
-          {[
-            { title: "簡単な設定", desc: "タイトルと期限を設定するだけ" },
-            { title: "リンク共有", desc: "生成されたリンクを共有" },
-            { title: "空き時間登録", desc: "ドラッグで簡単に登録" }
-          ].map((feature, i) => (
-            <div key={i} className="bg-white p-6 rounded-lg border border-[#e0e0e0]">
-              <h3 className="text-base font-bold mb-2 text-[#37352f]">{feature.title}</h3>
-              <p className="text-sm text-[#9b9b9b]">{feature.desc}</p>
+        {/* Features */}
+        <div className="grid md:grid-cols-3 gap-6 max-w-4xl mx-auto">
+          <div className="bg-white rounded-2xl p-8 shadow-sm hover:shadow-md transition-shadow border border-[var(--color-border)]">
+            <div className="w-12 h-12 bg-[#e8f5fe] rounded-xl flex items-center justify-center mb-4">
+              <Clock className="w-6 h-6 text-[var(--color-primary)]" strokeWidth={2} />
             </div>
-          ))}
+            <h3 className="text-lg font-semibold mb-2">簡単設定</h3>
+            <p className="text-[var(--color-text-secondary)] text-sm leading-relaxed">
+              タイトルと期限を設定するだけ。3ステップで完了します。
+            </p>
+          </div>
+          <div className="bg-white rounded-2xl p-8 shadow-sm hover:shadow-md transition-shadow border border-[var(--color-border)]">
+            <div className="w-12 h-12 bg-[#e8f5fe] rounded-xl flex items-center justify-center mb-4">
+              <Users className="w-6 h-6 text-[var(--color-primary)]" strokeWidth={2} />
+            </div>
+            <h3 className="text-lg font-semibold mb-2">リンク共有</h3>
+            <p className="text-[var(--color-text-secondary)] text-sm leading-relaxed">
+              生成されたリンクを送るだけ。ログイン不要で誰でも参加可能。
+            </p>
+          </div>
+          <div className="bg-white rounded-2xl p-8 shadow-sm hover:shadow-md transition-shadow border border-[var(--color-border)]">
+            <div className="w-12 h-12 bg-[#e8f5fe] rounded-xl flex items-center justify-center mb-4">
+              <Calendar className="w-6 h-6 text-[var(--color-primary)]" strokeWidth={2} />
+            </div>
+            <h3 className="text-lg font-semibold mb-2">視覚的に把握</h3>
+            <p className="text-[var(--color-text-secondary)] text-sm leading-relaxed">
+              全員の空き時間を一目で確認。最適な時間帯がすぐわかります。
+            </p>
+          </div>
         </div>
-      </main>
+      </div>
     </div>
   );
 }

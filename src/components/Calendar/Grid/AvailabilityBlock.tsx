@@ -1,5 +1,5 @@
 import React from 'react';
-import { format } from 'date-fns';
+import clsx from 'clsx';
 
 interface AvailabilityBlockProps {
     start: number;
@@ -9,6 +9,12 @@ interface AvailabilityBlockProps {
     isGhost?: boolean;
     userName?: string;
     onClick?: () => void;
+}
+
+function formatTime(hour: number): string {
+    const h = Math.floor(hour);
+    const m = Math.round((hour % 1) * 60);
+    return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}`;
 }
 
 export default function AvailabilityBlock({ 
@@ -23,42 +29,34 @@ export default function AvailabilityBlock({
     const top = start * 60;
     const height = Math.abs(end - start) * 60;
 
-    const formatTime = (hour: number) => {
-        const h = Math.floor(hour);
-        const m = Math.round((hour % 1) * 60);
-        return `${h}:${m.toString().padStart(2, '0')}`;
-    };
-
     return (
         <div
-            className="absolute left-0.5 right-0.5 rounded-sm overflow-hidden z-10 cursor-pointer group transition-shadow"
+            className={clsx(
+                "absolute inset-x-1 rounded-lg transition-all cursor-pointer group",
+                isGhost ? "opacity-60 shadow-lg" : "shadow-md hover:shadow-xl"
+            )}
             style={{
                 top: `${top}px`,
                 height: `${Math.max(height, 20)}px`,
                 backgroundColor: color,
-                opacity: isGhost ? 0.7 : 0.9,
-                boxShadow: isGhost 
-                    ? '0 2px 4px rgba(0,0,0,0.1)' 
-                    : '0 1px 2px rgba(0,0,0,0.08)',
+                border: `2px solid ${isGhost ? 'transparent' : 'rgba(255,255,255,0.2)'}`,
+                zIndex: isGhost ? 25 : 20
             }}
             onClick={onClick}
         >
-            {/* Content */}
-            <div className="relative px-1.5 py-0.5 h-full flex flex-col justify-start">
-                <div className="text-[11px] font-medium text-white truncate leading-tight">
-                    {title || (isGhost ? '空き時間' : '予定')}
+            <div className="p-2 h-full flex flex-col text-white">
+                <div className="text-xs font-semibold mb-0.5 truncate">
+                    {formatTime(start)} - {formatTime(end)}
                 </div>
-                {height > 25 && (
-                    <div className="text-[9px] text-white/90 mt-0.5">
-                        {formatTime(start)} - {formatTime(end)}
-                    </div>
-                )}
-                {userName && height > 40 && (
-                    <div className="text-[9px] text-white/80 mt-0.5 truncate">
+                {userName && (
+                    <div className="text-xs opacity-90 truncate">
                         {userName}
                     </div>
                 )}
             </div>
+            {!isGhost && (
+                <div className="absolute inset-0 bg-black opacity-0 group-hover:opacity-10 transition-opacity rounded-lg" />
+            )}
         </div>
     );
 }

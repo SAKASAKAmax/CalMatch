@@ -2,37 +2,53 @@
 @tailwind components;
 @tailwind utilities;
 
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
 :root {
-  /* Core Colors */
-  --bg-primary: #ffffff;
-  --bg-secondary: #f7f7f5;
-  --bg-hover: #efefef;
+  /* Design System Colors */
+  --color-background: #ffffff;
+  --color-surface: #fafafa;
+  --color-surface-hover: #f5f5f5;
 
-  --fg-primary: #37352f;
-  --fg-secondary: #9b9a97;
-  /* Use a slightly warmer grey */
-  --fg-placeholder: #a5a5a3;
+  --color-text-primary: #0f1419;
+  --color-text-secondary: #536471;
+  --color-text-tertiary: #8b98a5;
+  
+  --color-border: #eff3f4;
+  --color-border-strong: #e1e8ed;
 
-  --border-primary: #e9e9e9;
-  --border-secondary: #f0f0f0;
+  --color-primary: #1d9bf0;
+  --color-primary-hover: #1a8cd8;
+  --color-danger: #f4212e;
+  --color-success: #00ba7c;
+  
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08);
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.12);
 
-  /* Accents */
-  --accent-red: #ea4e43;
-  --accent-blue: #0b6cff;
-  /* Keeping blue for primary actions if needed */
+  --color-calendar-today: #e8f5fe;
+  --color-calendar-grid: #f7f9fa;
+  --color-calendar-line: #e1e8ed;
+  --color-event-blue: #1d9bf0;
+  --color-event-purple: #7856ff;
+  --color-event-green: #00ba7c;
+  --color-event-orange: #ff7a00;
+}
 
-  /* Selection */
-  --selection: rgba(35, 131, 226, 0.14);
+* {
+  box-sizing: border-box;
+}
 
-  /* Calendar Specific */
-  --time-marker: #eb5757;
-  --grid-line: #e3e3e3;
-  --grid-line-light: #f0f0f0;
-  --today-bg: rgba(11, 108, 255, 0.03);
-
-  /* Notion Colors for Events */
-  --color-orange: #f8935a;
-  --color-yellow: #eeb346;
+body {
+  margin: 0;
+  padding: 0;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  color: var(--color-text-primary);
+  background: var(--color-background);
+  font-size: 15px;
+  line-height: 1.5;
   --color-blue: #63b6e7;
   --color-pink: #efa6c2;
   --color-purple: #9f90fa;

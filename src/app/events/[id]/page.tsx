@@ -34,28 +34,33 @@ export default function EventPage() {
     }
 
     return (
-        <div className="h-screen flex flex-col bg-white">
+        <div className="h-screen flex flex-col bg-[var(--color-surface)]">
             {/* Header */}
-            <header className="border-b border-[#e0e0e0] bg-white px-6 py-4 flex-shrink-0">
-                <div className="flex items-center justify-between mb-2">
-                    <h1 className="text-2xl font-bold text-[#37352f]">{eventData.title}</h1>
+            <header className="bg-white border-b border-[var(--color-border)] px-6 py-4 flex-shrink-0 shadow-sm">
+                <div className="max-w-7xl mx-auto flex items-center justify-between">
+                    <div className="flex items-center gap-4">
+                        <div className="w-10 h-10 bg-gradient-to-br from-[#1d9bf0] to-[#0f7dc4] rounded-xl flex items-center justify-center">
+                            <Calendar className="w-5 h-5 text-white" strokeWidth={2.5} />
+                        </div>
+                        <div>
+                            <h1 className="text-xl font-bold">{eventData.title}</h1>
+                            <div className="flex items-center gap-3 text-sm text-[var(--color-text-secondary)] mt-0.5">
+                                <span className="inline-flex items-center gap-1">
+                                    <Users className="w-3.5 h-3.5" />
+                                    {eventData.participants.length} / {eventData.maxParticipants}人
+                                </span>
+                                <span>•</span>
+                                <span>{eventData.duration}分</span>
+                            </div>
+                        </div>
+                    </div>
                     <button
                         onClick={copyLink}
-                        className="flex items-center gap-2 px-4 py-2 bg-[#37352f] text-white rounded-lg hover:bg-[#2f2d29] transition-colors text-sm font-medium"
+                        className="flex items-center gap-2 px-5 py-2.5 bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-white rounded-xl transition-all text-sm font-semibold shadow-md hover:shadow-lg"
                     >
                         <Copy className="w-4 h-4" />
-                        {copied ? 'コピーしました！' : 'リンクをコピー'}
+                        {copied ? 'コピー完了' : 'リンクをコピー'}
                     </button>
-                </div>
-                <div className="flex items-center gap-4 text-sm text-[#9b9b9b]">
-                    <div className="flex items-center gap-1">
-                        <Calendar className="w-4 h-4" />
-                        <span>{eventData.duration}分</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                        <Users className="w-4 h-4" />
-                        <span>{eventData.participants.length} / {eventData.maxParticipants}人</span>
-                    </div>
                 </div>
             </header>
 
