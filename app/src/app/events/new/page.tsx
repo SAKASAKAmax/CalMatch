@@ -24,12 +24,24 @@ const generateColor = () => {
   return colors[Math.floor(Math.random() * colors.length)];
 };
 
+// 時間選択肢
+const DURATION_OPTIONS = [
+  { value: 15, label: '15分' },
+  { value: 30, label: '30分' },
+  { value: 45, label: '45分' },
+  { value: 60, label: '1時間' },
+  { value: 90, label: '1時間30分' },
+  { value: 120, label: '2時間' },
+  { value: 180, label: '3時間' },
+];
+
 export default function NewEventPage() {
   const router = useRouter();
   const { data: session } = useSession();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [ownerName, setOwnerName] = useState('');
+  const [duration, setDuration] = useState<number>(60); // デフォルト1時間
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [hasInitialized, setHasInitialized] = useState(false);
 
@@ -67,6 +79,7 @@ export default function NewEventPage() {
         ownerId,
         ownerName: ownerName.trim(),
         ownerEmail: session?.user?.email || undefined, // ログインユーザーのメールを保存
+        duration, // 日程調整の長さ
         createdAt: new Date(),
       };
 
@@ -146,6 +159,28 @@ export default function NewEventPage() {
                 className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
                 maxLength={500}
               />
+            </div>
+
+            {/* 日程調整の長さ */}
+            <div>
+              <label htmlFor="duration" className="block text-sm font-medium text-gray-700 mb-1">
+                日程調整の長さ <span className="text-red-500">*</span>
+              </label>
+              <select
+                id="duration"
+                value={duration}
+                onChange={(e) => setDuration(Number(e.target.value))}
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
+              >
+                {DURATION_OPTIONS.map(option => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+              <p className="mt-1 text-xs text-gray-500">
+                この長さで全員が空いている時間帯を探します
+              </p>
             </div>
 
             {/* 作成者名 */}

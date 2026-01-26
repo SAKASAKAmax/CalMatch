@@ -41,6 +41,7 @@ export interface Schedule {
   ownerId: string;
   ownerName: string;
   ownerEmail?: string; // ログインユーザーのメールアドレス（フィルタ用）
+  duration?: number; // 日程調整の長さ（分単位）
   maxParticipants?: number;
   deadline?: Date;
   createdAt: Date;
