@@ -3,18 +3,17 @@
  * 
  * フロー:
  * 1. URLからイベントIDを取得
- * 2. ゲストの場合、名前入力モーダルを表示
- * 3. 名前入力後、カレンダーで空き日程を登録
- * 4. 全参加者の空き日程を重ねて表示
+ * 2. サーバーからスケジュール情報を取得
+ * 3. ゲストの場合、名前入力モーダルを表示
+ * 4. 名前入力後、カレンダーで空き日程を登録
+ * 5. 全参加者の空き日程を重ねて表示
  */
 'use client';
 
-import { useState, useEffect, useCallback, use } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState, useEffect, useCallback, use, useMemo } from 'react';
 import WeekCalendar from '@/components/WeekCalendar';
-import { Schedule, Availability, User, GuestUser } from '@/types';
-
-const SCHEDULES_STORAGE_KEY = 'calmatch_schedules';
+import CalendarSidebar from '@/components/CalendarSidebar';
+import { Schedule, Availability, User } from '@/types';
 
 // ランダムID生成
 const generateId = () => Math.random().toString(36).substring(2, 15);
@@ -31,7 +30,6 @@ interface PageProps {
 
 export default function EventPage({ params }: PageProps) {
   const { id: scheduleId } = use(params);
-  const router = useRouter();
   
   const [schedule, setSchedule] = useState<Schedule | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -48,100 +46,96 @@ export default function EventPage({ params }: PageProps) {
   // 空き日程
   const [availabilities, setAvailabilities] = useState<Availability[]>([]);
 
+  // 表示するユーザーのID（Set）
+  const [visibleUserIds, setVisibleUserIds] = useState<Set<string>>(new Set());
+
   // 初期読み込み
   useEffect(() => {
-    // スケジュール読み込み
-    const storedSchedules = localStorage.getItem(SCHEDULES_STORAGE_KEY);
-    if (storedSchedules) {
-      const schedules: Schedule[] = JSON.parse(storedSchedules).map((s: Schedule) => ({
-        ...s,
-        createdAt: new Date(s.createdAt),
-        deadline: s.deadline ? new Date(s.deadline) : undefined,
-      }));
-      const found = schedules.find(s => s.id === scheduleId);
-      if (found) {
-        setSchedule(found);
-      } else {
+    const loadData = async () => {
+      try {
+        // サーバーからスケジュール読み込み
+        const scheduleRes = await fetch(`/api/schedules/${scheduleId}`);
+        if (!scheduleRes.ok) {
+          setNotFound(true);
+          setIsLoading(false);
+          return;
+        }
+        const scheduleData = await scheduleRes.json();
+        setSchedule({
+          ...scheduleData,
+          createdAt: new Date(scheduleData.createdAt),
+          deadline: scheduleData.deadline ? new Date(scheduleData.deadline) : undefined,
+        });
+
+        // 参加者リストを読み込み
+        const participantsRes = await fetch(`/api/schedules/${scheduleId}/participants`);
+        if (participantsRes.ok) {
+          const participantsData = await participantsRes.json();
+          setParticipants(participantsData);
+        }
+
+        // 空き日程を読み込み
+        const availabilitiesRes = await fetch(`/api/schedules/${scheduleId}/availabilities`);
+        if (availabilitiesRes.ok) {
+          const availabilitiesData = await availabilitiesRes.json();
+          const rehydrated = availabilitiesData.map((av: Availability) => ({
+            ...av,
+            startAt: new Date(av.startAt),
+            endAt: new Date(av.endAt),
+          }));
+          setAvailabilities(rehydrated);
+        }
+
+        // ローカルストレージからユーザー情報を確認
+        const userInfo = localStorage.getItem(`calmatch_user_${scheduleId}`);
+        if (userInfo) {
+          const user = JSON.parse(userInfo);
+          setCurrentUser({
+            id: user.id,
+            displayName: user.displayName,
+            color: user.color,
+          });
+        } else {
+          // 新規ユーザー → 名前入力モーダルを表示
+          setShowNameModal(true);
+        }
+
+        setIsLoading(false);
+      } catch (error) {
+        console.error('データ読み込みエラー:', error);
         setNotFound(true);
         setIsLoading(false);
-        return;
       }
-    } else {
-      setNotFound(true);
-      setIsLoading(false);
-      return;
-    }
+    };
 
-    // オーナーかどうか確認
-    const ownerInfo = localStorage.getItem(`calmatch_owner_${scheduleId}`);
-    if (ownerInfo) {
-      const owner = JSON.parse(ownerInfo);
-      setCurrentUser({
-        id: owner.oderId || owner.ownerId,
-        displayName: owner.ownerName,
-        color: owner.color,
-      });
-    } else {
-      // ゲストとして参加済みか確認
-      const guestInfo = localStorage.getItem(`calmatch_guest_${scheduleId}`);
-      if (guestInfo) {
-        const guest = JSON.parse(guestInfo);
-        setCurrentUser({
-          id: guest.id,
-          displayName: guest.displayName,
-          color: guest.color,
-        });
+    loadData();
+  }, [scheduleId]);
+
+  // 参加者が変わったら全員を表示状態にする
+  useEffect(() => {
+    if (participants.length > 0 || currentUser) {
+      const allIds = new Set<string>();
+      participants.forEach(p => allIds.add(p.id));
+      if (currentUser) allIds.add(currentUser.id);
+      setVisibleUserIds(allIds);
+    }
+  }, [participants, currentUser]);
+
+  // ユーザーの表示/非表示を切り替え
+  const handleToggleUser = useCallback((userId: string) => {
+    setVisibleUserIds(prev => {
+      const next = new Set(prev);
+      if (next.has(userId)) {
+        next.delete(userId);
       } else {
-        // 新規ゲスト → 名前入力モーダルを表示
-        setShowNameModal(true);
+        next.add(userId);
       }
-    }
-
-    // 参加者リストを読み込み
-    loadParticipants();
-    
-    // 空き日程を読み込み
-    loadAvailabilities();
-
-    setIsLoading(false);
-  }, [scheduleId]);
-
-  // 参加者リストを読み込み
-  const loadParticipants = useCallback(() => {
-    const participantsData = localStorage.getItem(`calmatch_participants_${scheduleId}`);
-    if (participantsData) {
-      setParticipants(JSON.parse(participantsData));
-    }
-  }, [scheduleId]);
-
-  // 空き日程を読み込み
-  const loadAvailabilities = useCallback(() => {
-    const availabilitiesData = localStorage.getItem(`calmatch_availabilities_${scheduleId}`);
-    if (availabilitiesData) {
-      const parsed = JSON.parse(availabilitiesData);
-      const rehydrated = parsed.map((av: Availability) => ({
-        ...av,
-        startAt: new Date(av.startAt),
-        endAt: new Date(av.endAt),
-      }));
-      setAvailabilities(rehydrated);
-    }
-  }, [scheduleId]);
-
-  // 参加者リストを保存
-  const saveParticipants = useCallback((newParticipants: User[]) => {
-    localStorage.setItem(`calmatch_participants_${scheduleId}`, JSON.stringify(newParticipants));
-    setParticipants(newParticipants);
-  }, [scheduleId]);
-
-  // 空き日程を保存
-  const saveAvailabilities = useCallback((newAvailabilities: Availability[]) => {
-    localStorage.setItem(`calmatch_availabilities_${scheduleId}`, JSON.stringify(newAvailabilities));
-    setAvailabilities(newAvailabilities);
-  }, [scheduleId]);
+      return next;
+    });
+  }, []);
 
   // ゲスト名入力完了
-  const handleGuestNameSubmit = (e: React.FormEvent) => {
+  const handleGuestNameSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!guestName.trim()) return;
 
@@ -151,48 +145,85 @@ export default function EventPage({ params }: PageProps) {
       color: generateColor(),
     };
 
-    // ゲスト情報を保存
-    localStorage.setItem(`calmatch_guest_${scheduleId}`, JSON.stringify(newGuest));
+    // ローカルに保存
+    localStorage.setItem(`calmatch_user_${scheduleId}`, JSON.stringify(newGuest));
     setCurrentUser(newGuest);
 
-    // 参加者リストに追加
-    const updatedParticipants = [...participants, newGuest];
-    saveParticipants(updatedParticipants);
+    // サーバーに参加者を追加
+    await fetch(`/api/schedules/${scheduleId}/participants`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(newGuest),
+    });
 
+    // 参加者リストを更新
+    setParticipants(prev => [...prev, newGuest]);
     setShowNameModal(false);
   };
 
   // 空き日程追加
-  const handleAddAvailability = useCallback((availability: Availability) => {
+  const handleAddAvailability = useCallback(async (availability: Availability) => {
     const newAvailability = {
       ...availability,
       scheduleId,
     };
-    const updated = [...availabilities, newAvailability];
-    saveAvailabilities(updated);
-  }, [availabilities, scheduleId, saveAvailabilities]);
+
+    // サーバーに保存
+    await fetch(`/api/schedules/${scheduleId}/availabilities`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(newAvailability),
+    });
+
+    setAvailabilities(prev => [...prev, newAvailability]);
+  }, [scheduleId]);
 
   // 空き日程更新
-  const handleUpdateAvailability = useCallback((id: string, updates: Partial<Availability>) => {
-    const updated = availabilities.map(av => 
-      av.id === id ? { ...av, ...updates } : av
+  const handleUpdateAvailability = useCallback(async (id: string, updates: Partial<Availability>) => {
+    // サーバーに保存
+    await fetch(`/api/schedules/${scheduleId}/availabilities`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ availabilityId: id, updates }),
+    });
+
+    setAvailabilities(prev => 
+      prev.map(av => av.id === id ? { ...av, ...updates } : av)
     );
-    saveAvailabilities(updated);
-  }, [availabilities, saveAvailabilities]);
+  }, [scheduleId]);
 
   // 空き日程削除
-  const handleDeleteAvailability = useCallback((id: string) => {
-    const updated = availabilities.filter(av => av.id !== id);
-    saveAvailabilities(updated);
-  }, [availabilities, saveAvailabilities]);
+  const handleDeleteAvailability = useCallback(async (id: string) => {
+    // サーバーから削除
+    await fetch(`/api/schedules/${scheduleId}/availabilities`, {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ availabilityId: id }),
+    });
+
+    setAvailabilities(prev => prev.filter(av => av.id !== id));
+  }, [scheduleId]);
 
   // 共有リンクをコピー
-  const handleCopyLink = () => {
+  const handleCopyLink = useCallback(() => {
     const url = window.location.href;
     navigator.clipboard.writeText(url).then(() => {
       alert('リンクをコピーしました！');
     });
-  };
+  }, []);
+
+  // 現在のユーザーを含めた全参加者リスト
+  const allUsers = useMemo(() => {
+    if (!currentUser) return participants;
+    return participants.some(p => p.id === currentUser.id)
+      ? participants
+      : [...participants, currentUser];
+  }, [participants, currentUser]);
+
+  // 表示する空き日程（非表示ユーザーを除外）
+  const filteredAvailabilities = useMemo(() => {
+    return availabilities.filter(av => visibleUserIds.has(av.userId));
+  }, [availabilities, visibleUserIds]);
 
   if (isLoading) {
     return (
@@ -222,13 +253,6 @@ export default function EventPage({ params }: PageProps) {
       </div>
     );
   }
-
-  // 現在のユーザーを含めた全参加者リスト
-  const allUsers = currentUser 
-    ? participants.some(p => p.id === currentUser.id) 
-      ? participants 
-      : [...participants, currentUser]
-    : participants;
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
@@ -296,17 +320,29 @@ export default function EventPage({ params }: PageProps) {
         </div>
       </div>
 
-      {/* カレンダー */}
+      {/* メインコンテンツ（サイドバー + カレンダー） */}
       {currentUser && (
-        <div className="flex-1">
-          <WeekCalendar
+        <div className="flex-1 flex overflow-hidden">
+          {/* サイドバー */}
+          <CalendarSidebar
             users={allUsers}
-            availabilities={availabilities}
-            currentUser={currentUser}
-            onAddAvailability={handleAddAvailability}
-            onUpdateAvailability={handleUpdateAvailability}
-            onDeleteAvailability={handleDeleteAvailability}
+            visibleUserIds={visibleUserIds}
+            onToggleUser={handleToggleUser}
+            currentUserId={currentUser.id}
           />
+
+          {/* カレンダー */}
+          <div className="flex-1 overflow-hidden">
+            <WeekCalendar
+              users={allUsers}
+              availabilities={filteredAvailabilities}
+              currentUser={currentUser}
+              showLegend={false}
+              onAddAvailability={handleAddAvailability}
+              onUpdateAvailability={handleUpdateAvailability}
+              onDeleteAvailability={handleDeleteAvailability}
+            />
+          </div>
         </div>
       )}
     </div>

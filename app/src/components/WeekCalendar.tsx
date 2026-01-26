@@ -23,6 +23,7 @@ interface WeekCalendarProps {
   users: User[];
   availabilities: Availability[];
   currentUser?: User; // Phase 3: 現在操作中のユーザー
+  showLegend?: boolean; // 下部の凡例を表示するか
   onAddAvailability?: (availability: Availability) => void;
   onUpdateAvailability?: (id: string, updates: Partial<Availability>) => void;
   onDeleteAvailability?: (id: string) => void;
@@ -32,6 +33,7 @@ export default function WeekCalendar({
   users, 
   availabilities,
   currentUser,
+  showLegend = true,
   onAddAvailability,
   onUpdateAvailability,
   onDeleteAvailability,
@@ -243,8 +245,8 @@ export default function WeekCalendar({
         </div>
       </div>
 
-      {/* ユーザー凡例 */}
-      <UserLegend users={users} />
+      {/* ユーザー凡例（サイドバーがない場合のみ表示） */}
+      {showLegend && <UserLegend users={users} />}
     </div>
   );
 }

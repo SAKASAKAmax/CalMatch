@@ -25,6 +25,7 @@ interface AvailabilityBlockProps {
   hourHeight: number;
   offsetIndex: number;
   totalInSlot: number;
+  isOwnBlock?: boolean; // 自分のブロックかどうか
   onDelete?: (id: string) => void;
   onDragStart?: (id: string, e: React.MouseEvent) => void;
   onResizeStart?: (id: string, edge: 'top' | 'bottom', e: React.MouseEvent) => void;
@@ -41,6 +42,7 @@ export default function AvailabilityBlock({
   hourHeight,
   offsetIndex,
   totalInSlot,
+  isOwnBlock = true,
   onDelete,
   onDragStart,
   onResizeStart,
@@ -88,6 +90,9 @@ export default function AvailabilityBlock({
   };
 
   const handleMouseDown = (e: React.MouseEvent) => {
+    // 自分のブロックでない場合はイベントを通過させる（下のレイヤーで新規作成可能に）
+    if (!isOwnBlock) return;
+    
     // 削除ボタンやリサイズハンドルクリック時はドラッグしない
     if ((e.target as HTMLElement).closest('button')) return;
     if ((e.target as HTMLElement).closest('.resize-handle')) return;
@@ -116,7 +121,7 @@ export default function AvailabilityBlock({
 
   return (
     <div
-      className={`availability-block absolute rounded-md shadow-sm overflow-visible cursor-grab hover:shadow-md transition-shadow group ${isDragging ? 'opacity-50 cursor-grabbing' : ''} ${isResizing ? 'opacity-70' : ''} ${isSelected ? 'ring-2 ring-blue-500 ring-offset-1' : ''}`}
+      className={`availability-block absolute rounded-md shadow-sm overflow-visible ${isOwnBlock ? 'cursor-grab hover:shadow-md' : 'pointer-events-none'} transition-shadow group ${isDragging ? 'opacity-50 cursor-grabbing' : ''} ${isResizing ? 'opacity-70' : ''} ${isSelected ? 'ring-2 ring-blue-500 ring-offset-1' : ''}`}
       style={{
         top: `${top}px`,
         height: `${height}px`,

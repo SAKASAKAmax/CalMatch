@@ -22,8 +22,6 @@ const generateColor = () => {
   return colors[Math.floor(Math.random() * colors.length)];
 };
 
-const SCHEDULES_STORAGE_KEY = 'calmatch_schedules';
-
 export default function NewEventPage() {
   const router = useRouter();
   const [title, setTitle] = useState('');
@@ -43,29 +41,42 @@ export default function NewEventPage() {
 
     try {
       // 新しいスケジュールを作成
+      const ownerId = generateId();
       const newSchedule: Schedule = {
         id: generateId(),
         title: title.trim(),
         description: description.trim() || undefined,
-        ownerId: generateId(),
+        ownerId,
         ownerName: ownerName.trim(),
         createdAt: new Date(),
       };
 
-      // ローカルストレージに保存
-      const existingSchedules = localStorage.getItem(SCHEDULES_STORAGE_KEY);
-      const schedules: Schedule[] = existingSchedules ? JSON.parse(existingSchedules) : [];
-      schedules.push(newSchedule);
-      localStorage.setItem(SCHEDULES_STORAGE_KEY, JSON.stringify(schedules));
+      // APIでサーバーに保存
+      const response = await fetch('/api/schedules', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(newSchedule),
+      });
 
-      // オーナー情報も保存（このブラウザで作成したことを記録）
+      if (!response.ok) {
+        throw new Error('スケジュール作成に失敗しました');
+      }
+
+      // オーナー情報をローカルに保存（このブラウザで作成したことを記録）
       const ownerInfo = {
-        oderId: newSchedule.ownerId,
-        ownerName: newSchedule.ownerName,
+        id: ownerId,
+        displayName: newSchedule.ownerName,
         color: generateColor(),
         scheduleId: newSchedule.id,
       };
-      localStorage.setItem(`calmatch_owner_${newSchedule.id}`, JSON.stringify(ownerInfo));
+      localStorage.setItem(`calmatch_user_${newSchedule.id}`, JSON.stringify(ownerInfo));
+
+      // オーナーを参加者としてサーバーに登録
+      await fetch(`/api/schedules/${newSchedule.id}/participants`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(ownerInfo),
+      });
 
       // イベント詳細ページへ遷移
       router.push(`/events/${newSchedule.id}`);

@@ -558,13 +558,8 @@ export default function WeekGrid({
             {hours.map((hour) => {
               const overlapCount = getOverlapCount(day.date, hour);
               const totalUsers = users.length;
-              const isFullOverlap = overlapCount === totalUsers && totalUsers > 0;
-              
-              // ドラッグ中のプレビュー表示
-              const isDragPreview = dragState && 
-                dragState.dayIndex === dayIndex && 
-                hour >= Math.floor(dragState.startTime) && 
-                hour < Math.ceil(dragState.endTime);
+              // 全員が空いている時間帯を緑で表示（2人以上の場合のみ）
+              const isFullOverlap = overlapCount === totalUsers && totalUsers > 1;
 
               return (
                 <div
@@ -572,7 +567,6 @@ export default function WeekGrid({
                   className={`
                     border-b border-gray-100 cursor-pointer
                     ${isFullOverlap ? 'bg-green-100' : ''}
-                    ${isDragPreview ? 'bg-blue-200/50' : ''}
                     hover:bg-gray-50
                   `}
                   style={{ height: `${hourHeight}px` }}
@@ -627,6 +621,9 @@ export default function WeekGrid({
                 )
                 .indexOf(av);
 
+              // 自分のブロックかどうか
+              const isOwnBlock = av.userId === currentUser?.id;
+
               return (
                 <AvailabilityBlock
                   key={av.id}
@@ -636,10 +633,11 @@ export default function WeekGrid({
                   hourHeight={hourHeight}
                   offsetIndex={slotIndex}
                   totalInSlot={sameTimeSlots.length + 1}
-                  onDelete={onDeleteAvailability}
-                  onDragStart={handleBlockDragStart}
-                  onResizeStart={handleResizeStart}
-                  onSelect={setSelectedBlockId}
+                  isOwnBlock={isOwnBlock}
+                  onDelete={isOwnBlock ? onDeleteAvailability : undefined}
+                  onDragStart={isOwnBlock ? handleBlockDragStart : undefined}
+                  onResizeStart={isOwnBlock ? handleResizeStart : undefined}
+                  onSelect={isOwnBlock ? setSelectedBlockId : undefined}
                   isDragging={blockDragState?.availabilityId === av.id}
                   isResizing={resizeState?.availabilityId === av.id}
                   isSelected={selectedBlockId === av.id}
