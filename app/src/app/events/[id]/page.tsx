@@ -11,6 +11,8 @@
 'use client';
 
 import { useState, useEffect, useCallback, use, useMemo } from 'react';
+import { useSession } from 'next-auth/react';
+import Link from 'next/link';
 import WeekCalendar from '@/components/WeekCalendar';
 import CalendarSidebar from '@/components/CalendarSidebar';
 import { Schedule, Availability, User } from '@/types';
@@ -30,6 +32,7 @@ interface PageProps {
 
 export default function EventPage({ params }: PageProps) {
   const { id: scheduleId } = use(params);
+  const { data: session } = useSession();
   
   const [schedule, setSchedule] = useState<Schedule | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -48,6 +51,21 @@ export default function EventPage({ params }: PageProps) {
 
   // 表示するユーザーのID（Set）
   const [visibleUserIds, setVisibleUserIds] = useState<Set<string>>(new Set());
+  const [hasInitializedName, setHasInitializedName] = useState(false);
+
+  // ログインユーザーの表示名を初回のみ自動入力
+  useEffect(() => {
+    if (!hasInitializedName && session) {
+      // ローカルに保存されたカスタム表示名があればそれを使う
+      const savedDisplayName = localStorage.getItem('calmatch_display_name');
+      if (savedDisplayName) {
+        setGuestName(savedDisplayName);
+      } else if (session.user?.name) {
+        setGuestName(session.user.name);
+      }
+      setHasInitializedName(true);
+    }
+  }, [session, hasInitializedName]);
 
   // 初期読み込み
   useEffect(() => {
@@ -139,10 +157,11 @@ export default function EventPage({ params }: PageProps) {
     e.preventDefault();
     if (!guestName.trim()) return;
 
-    const newGuest: User = {
+    const newGuest = {
       id: generateId(),
       displayName: guestName.trim(),
       color: generateColor(),
+      email: session?.user?.email || undefined, // ログインユーザーのメール
     };
 
     // ローカルに保存
@@ -318,7 +337,7 @@ export default function EventPage({ params }: PageProps) {
       <div className="bg-white border-b border-gray-200 px-4 py-3">
         <div className="max-w-6xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <a
+            <Link
               href="/"
               className="text-gray-500 hover:text-gray-700 transition-colors"
               title="トップに戻る"
@@ -336,7 +355,7 @@ export default function EventPage({ params }: PageProps) {
                   d="M10 19l-7-7m0 0l7-7m-7 7h18"
                 />
               </svg>
-            </a>
+            </Link>
             <div>
               <h1 className="text-lg font-bold text-gray-800">
                 {schedule?.title}

@@ -40,6 +40,7 @@ export interface Schedule {
   description?: string;
   ownerId: string;
   ownerName: string;
+  ownerEmail?: string; // ログインユーザーのメールアドレス（フィルタ用）
   maxParticipants?: number;
   deadline?: Date;
   createdAt: Date;
@@ -51,4 +52,5 @@ export interface GuestUser {
   displayName: string;
   color: string;
   scheduleId: string;
+  email?: string; // ログインユーザーの場合はメールアドレスを保存
 }

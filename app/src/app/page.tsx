@@ -6,16 +6,25 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Schedule } from "@/types";
 
+interface ScheduleWithRole extends Schedule {
+  role?: 'owner' | 'participant';
+}
+
 export default function Home() {
-  const { status } = useSession();
-  const [schedules, setSchedules] = useState<Schedule[]>([]);
+  const { data: session, status } = useSession();
+  const [schedules, setSchedules] = useState<ScheduleWithRole[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   // スケジュール一覧を取得
   useEffect(() => {
     const fetchSchedules = async () => {
       try {
-        const res = await fetch("/api/schedules");
+        // ログインユーザーのメールでフィルタリング
+        const url = session?.user?.email 
+          ? `/api/schedules?email=${encodeURIComponent(session.user.email)}`
+          : "/api/schedules";
+        
+        const res = await fetch(url);
         if (res.ok) {
           const data = await res.json();
           setSchedules(data);
@@ -27,8 +36,10 @@ export default function Home() {
       }
     };
 
-    fetchSchedules();
-  }, []);
+    if (status !== "loading") {
+      fetchSchedules();
+    }
+  }, [session, status]);
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -114,7 +125,7 @@ export default function Home() {
         {status === "authenticated" && (
           <section>
             <h2 className="text-2xl font-bold text-gray-800 mb-6">
-              最近のイベント
+              あなたのイベント
             </h2>
             {isLoading ? (
               <div className="text-center py-8 text-gray-500">読み込み中...</div>
@@ -139,15 +150,30 @@ export default function Home() {
                     className="block bg-white rounded-xl border border-gray-200 p-4 hover:border-blue-300 hover:shadow-sm transition"
                   >
                     <div className="flex items-center justify-between">
-                      <div>
-                        <h3 className="font-semibold text-gray-800">
-                          {schedule.title}
-                        </h3>
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2">
+                          <h3 className="font-semibold text-gray-800">
+                            {schedule.title}
+                          </h3>
+                          {schedule.role === 'owner' && (
+                            <span className="text-xs bg-blue-100 text-blue-600 px-2 py-0.5 rounded-full">
+                              作成者
+                            </span>
+                          )}
+                          {schedule.role === 'participant' && (
+                            <span className="text-xs bg-green-100 text-green-600 px-2 py-0.5 rounded-full">
+                              参加中
+                            </span>
+                          )}
+                        </div>
                         {schedule.description && (
                           <p className="text-sm text-gray-500 mt-1">
                             {schedule.description}
                           </p>
                         )}
+                        <p className="text-xs text-gray-400 mt-1">
+                          作成者: {schedule.ownerName}
+                        </p>
                       </div>
                       <svg
                         className="w-5 h-5 text-gray-400"

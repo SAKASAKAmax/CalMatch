@@ -1,11 +1,34 @@
 "use client";
 
-import { useSession, signIn, signOut } from "next-auth/react";
+import { useSession, signIn } from "next-auth/react";
+import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 
 export function Header() {
   const { data: session, status } = useSession();
+  const [displayName, setDisplayName] = useState<string | null>(null);
+
+  // カスタム表示名を読み込み
+  useEffect(() => {
+    if (session) {
+      const savedName = localStorage.getItem("calmatch_display_name");
+      setDisplayName(savedName || session.user?.name || null);
+    }
+  }, [session]);
+
+  // ストレージの変更を監視（別タブで変更された場合も反映）
+  useEffect(() => {
+    const handleStorageChange = () => {
+      const savedName = localStorage.getItem("calmatch_display_name");
+      if (session) {
+        setDisplayName(savedName || session.user?.name || null);
+      }
+    };
+
+    window.addEventListener("storage", handleStorageChange);
+    return () => window.removeEventListener("storage", handleStorageChange);
+  }, [session]);
 
   return (
     <header className="bg-white border-b border-gray-200 px-6 py-4">
@@ -26,24 +49,24 @@ export function Header() {
                 新しいイベントを作成
               </Link>
               <div className="flex items-center gap-3">
-                {session.user?.image && (
-                  <Image
-                    src={session.user.image}
-                    alt={session.user.name || "ユーザー"}
-                    width={32}
-                    height={32}
-                    className="rounded-full"
-                  />
-                )}
-                <span className="text-sm text-gray-600">
-                  {session.user?.name}
-                </span>
-                <button
-                  onClick={() => signOut()}
-                  className="text-sm text-gray-500 hover:text-gray-700 underline"
+                <Link
+                  href="/account"
+                  className="flex items-center gap-2 hover:opacity-80 transition"
+                  title="アカウント設定"
                 >
-                  ログアウト
-                </button>
+                  {session.user?.image && (
+                    <Image
+                      src={session.user.image}
+                      alt={displayName || "ユーザー"}
+                      width={32}
+                      height={32}
+                      className="rounded-full"
+                    />
+                  )}
+                  <span className="text-sm text-gray-600">
+                    {displayName}
+                  </span>
+                </Link>
               </div>
             </div>
           ) : (

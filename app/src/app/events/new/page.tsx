@@ -9,8 +9,10 @@
  */
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { useSession } from 'next-auth/react';
+import Link from 'next/link';
 import { Schedule } from '@/types';
 
 // ランダムID生成
@@ -24,10 +26,26 @@ const generateColor = () => {
 
 export default function NewEventPage() {
   const router = useRouter();
+  const { data: session } = useSession();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [ownerName, setOwnerName] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [hasInitialized, setHasInitialized] = useState(false);
+
+  // ログインユーザーの表示名を初回のみ自動入力
+  useEffect(() => {
+    if (!hasInitialized && session) {
+      // ローカルに保存されたカスタム表示名があればそれを使う
+      const savedDisplayName = localStorage.getItem('calmatch_display_name');
+      if (savedDisplayName) {
+        setOwnerName(savedDisplayName);
+      } else if (session.user?.name) {
+        setOwnerName(session.user.name);
+      }
+      setHasInitialized(true);
+    }
+  }, [session, hasInitialized]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -48,6 +66,7 @@ export default function NewEventPage() {
         description: description.trim() || undefined,
         ownerId,
         ownerName: ownerName.trim(),
+        ownerEmail: session?.user?.email || undefined, // ログインユーザーのメールを保存
         createdAt: new Date(),
       };
 
@@ -68,6 +87,7 @@ export default function NewEventPage() {
         displayName: newSchedule.ownerName,
         color: generateColor(),
         scheduleId: newSchedule.id,
+        email: session?.user?.email || undefined, // ログインユーザーのメール
       };
       localStorage.setItem(`calmatch_user_${newSchedule.id}`, JSON.stringify(ownerInfo));
 
