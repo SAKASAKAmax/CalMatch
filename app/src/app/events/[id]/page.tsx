@@ -212,6 +212,27 @@ export default function EventPage({ params }: PageProps) {
     });
   }, []);
 
+  // 参加者を削除（自分のみ削除可能）
+  const handleDeleteParticipant = useCallback(async (userId: string) => {
+    // サーバーから参加者と空き日程を削除
+    await fetch(`/api/schedules/${scheduleId}/participants`, {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ participantId: userId }),
+    });
+
+    // ローカルの状態を更新
+    setParticipants(prev => prev.filter(p => p.id !== userId));
+    setAvailabilities(prev => prev.filter(av => av.userId !== userId));
+
+    // 自分自身を削除した場合
+    if (currentUser?.id === userId) {
+      localStorage.removeItem(`calmatch_user_${scheduleId}`);
+      setCurrentUser(null);
+      setShowNameModal(true);
+    }
+  }, [scheduleId, currentUser]);
+
   // 現在のユーザーを含めた全参加者リスト
   const allUsers = useMemo(() => {
     if (!currentUser) return participants;
@@ -296,13 +317,34 @@ export default function EventPage({ params }: PageProps) {
       {/* ヘッダー */}
       <div className="bg-white border-b border-gray-200 px-4 py-3">
         <div className="max-w-6xl mx-auto flex items-center justify-between">
-          <div>
-            <h1 className="text-lg font-bold text-gray-800">
-              {schedule?.title}
-            </h1>
-            <p className="text-sm text-gray-500">
-              作成者: {schedule?.ownerName} | 参加者: {allUsers.length}人
-            </p>
+          <div className="flex items-center gap-4">
+            <a
+              href="/"
+              className="text-gray-500 hover:text-gray-700 transition-colors"
+              title="トップに戻る"
+            >
+              <svg
+                className="w-5 h-5"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M10 19l-7-7m0 0l7-7m-7 7h18"
+                />
+              </svg>
+            </a>
+            <div>
+              <h1 className="text-lg font-bold text-gray-800">
+                {schedule?.title}
+              </h1>
+              <p className="text-sm text-gray-500">
+                作成者: {schedule?.ownerName} | 参加者: {allUsers.length}人
+              </p>
+            </div>
           </div>
           <div className="flex items-center gap-2">
             {currentUser && (
@@ -329,6 +371,7 @@ export default function EventPage({ params }: PageProps) {
             visibleUserIds={visibleUserIds}
             onToggleUser={handleToggleUser}
             currentUserId={currentUser.id}
+            onDeleteParticipant={handleDeleteParticipant}
           />
 
           {/* カレンダー */}

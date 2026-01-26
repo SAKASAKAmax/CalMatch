@@ -18,6 +18,7 @@ interface CalendarSidebarProps {
   visibleUserIds: Set<string>;
   onToggleUser: (userId: string) => void;
   currentUserId?: string;
+  onDeleteParticipant?: (userId: string) => void;
 }
 
 export default function CalendarSidebar({
@@ -25,7 +26,14 @@ export default function CalendarSidebar({
   visibleUserIds,
   onToggleUser,
   currentUserId,
+  onDeleteParticipant,
 }: CalendarSidebarProps) {
+  const handleDelete = (userId: string, displayName: string) => {
+    if (confirm(`「${displayName}」を参加者から削除しますか？\nこの参加者の空き日程もすべて削除されます。`)) {
+      onDeleteParticipant?.(userId);
+    }
+  };
+
   return (
     <div className="w-56 bg-white border-r border-gray-200 flex flex-col h-full">
       {/* ヘッダー */}
@@ -101,6 +109,33 @@ export default function CalendarSidebar({
                       <span className="text-xs text-gray-400 ml-1">(自分)</span>
                     )}
                   </span>
+
+                  {/* 削除ボタン（自分のみ、または他のユーザー） */}
+                  {isCurrentUser && onDeleteParticipant && (
+                    <button
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        handleDelete(user.id, user.displayName);
+                      }}
+                      className="opacity-0 group-hover:opacity-100 p-1 text-gray-400 hover:text-red-500 transition-opacity"
+                      title="参加を取り消す"
+                    >
+                      <svg
+                        className="w-3.5 h-3.5"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                        />
+                      </svg>
+                    </button>
+                  )}
                 </label>
               );
             })}
