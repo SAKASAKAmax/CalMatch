@@ -35,18 +35,20 @@ export default function WeekView() {
     const handleToday = () => setCurrentDate(new Date());
 
     return (
-        <div className="flex flex-col h-full bg-[var(--bg-primary)] overflow-hidden">
+        <div className="flex flex-col h-full w-full bg-[var(--bg-primary)]">
             <CalendarHeader
                 currentDate={currentDate}
                 onPrev={handlePrev}
                 onNext={handleNext}
                 onToday={handleToday}
             />
-            <WeekGrid
-                weekStart={weekStart}
-                today={today}
-                events={MOCK_EVENTS}
-            />
+            <div className="flex-1 overflow-hidden">
+                <WeekGrid
+                    weekStart={weekStart}
+                    today={today}
+                    events={MOCK_EVENTS}
+                />
+            </div>
         </div>
     );
 }

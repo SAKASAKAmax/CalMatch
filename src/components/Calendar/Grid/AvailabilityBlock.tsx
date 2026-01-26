@@ -31,49 +31,34 @@ export default function AvailabilityBlock({
 
     return (
         <div
-            className="absolute left-1 right-1 rounded overflow-hidden border-l-[3px] z-10 cursor-pointer group transition-all"
+            className="absolute left-0.5 right-0.5 rounded-sm overflow-hidden z-10 cursor-pointer group transition-shadow"
             style={{
                 top: `${top}px`,
                 height: `${Math.max(height, 20)}px`,
-                backgroundColor: isGhost ? 'var(--bg-primary)' : 'var(--bg-primary)',
-                borderLeftColor: color,
+                backgroundColor: color,
+                opacity: isGhost ? 0.7 : 0.9,
                 boxShadow: isGhost 
-                    ? '0 2px 8px rgba(11, 108, 255, 0.3)' 
-                    : '0 1px 3px rgba(0,0,0,0.12)',
-                opacity: isGhost ? 0.85 : 1,
+                    ? '0 2px 4px rgba(0,0,0,0.1)' 
+                    : '0 1px 2px rgba(0,0,0,0.08)',
             }}
             onClick={onClick}
         >
-            {/* Tint Overlay */}
-            <div
-                className="absolute inset-0 pointer-events-none group-hover:opacity-25 transition-opacity"
-                style={{ 
-                    backgroundColor: color,
-                    opacity: isGhost ? 0.12 : 0.08
-                }}
-            />
-
             {/* Content */}
-            <div className="relative px-2 py-1 h-full flex flex-col justify-center">
-                {userName && height > 30 && (
-                    <div className="text-[10px] text-[var(--fg-secondary)] truncate mb-0.5">
-                        {userName}
-                    </div>
-                )}
-                <div className="text-xs font-medium text-[var(--fg-primary)] truncate leading-tight">
+            <div className="relative px-1.5 py-0.5 h-full flex flex-col justify-start">
+                <div className="text-[11px] font-medium text-white truncate leading-tight">
                     {title || (isGhost ? '空き時間' : '予定')}
                 </div>
-                {height > 40 && (
-                    <div className="text-[10px] text-[var(--fg-secondary)] mt-0.5 tabular-nums">
+                {height > 25 && (
+                    <div className="text-[9px] text-white/90 mt-0.5">
                         {formatTime(start)} - {formatTime(end)}
                     </div>
                 )}
+                {userName && height > 40 && (
+                    <div className="text-[9px] text-white/80 mt-0.5 truncate">
+                        {userName}
+                    </div>
+                )}
             </div>
-
-            {/* Hover indicator */}
-            {!isGhost && (
-                <div className="absolute inset-0 border border-transparent group-hover:border-[var(--fg-primary)] group-hover:border-opacity-20 rounded pointer-events-none transition-all" />
-            )}
         </div>
     );
 }
