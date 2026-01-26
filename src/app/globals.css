@@ -1,25 +1,38 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
 :root {
-  /* Core Colors - Light Mode Default */
+  /* Core Colors */
   --bg-primary: #ffffff;
   --bg-secondary: #f7f7f5;
   --bg-hover: #efefef;
 
   --fg-primary: #37352f;
-  --fg-secondary: #787774;
+  --fg-secondary: #9b9a97;
+  /* Use a slightly warmer grey */
   --fg-placeholder: #a5a5a3;
 
-  --border-primary: #e6e6e6;
+  --border-primary: #e9e9e9;
   --border-secondary: #f0f0f0;
 
-  /* Brand/Action Colors (Notion Red/Blue accents) */
-  --accent-red: #e03e3e;
+  /* Accents */
+  --accent-red: #ea4e43;
   --accent-blue: #0b6cff;
-  --selection: rgba(35, 131, 226, 0.28);
+  /* Keeping blue for primary actions if needed */
+
+  /* Selection */
+  --selection: rgba(35, 131, 226, 0.14);
 
   /* Calendar Specific */
-  --event-bg-default: #f1f3f5;
-  --event-text-default: #495057;
   --time-marker: #eb5757;
+
+  /* Notion Colors for Events */
+  --color-orange: #f8935a;
+  --color-yellow: #eeb346;
+  --color-blue: #63b6e7;
+  --color-pink: #efa6c2;
+  --color-purple: #9f90fa;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -35,10 +48,7 @@
     --border-primary: #373737;
     --border-secondary: #2c2c2c;
 
-    --selection: rgba(35, 131, 226, 0.4);
-
-    --event-bg-default: #2c2c2c;
-    --event-text-default: #d4d4d4;
+    --selection: rgba(35, 131, 226, 0.2);
   }
 }
 
@@ -54,7 +64,7 @@ body {
   overflow-x: hidden;
   background-color: var(--bg-primary);
   color: var(--fg-primary);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, "Apple Color Emoji", Arial, sans-serif, "Segoe UI Emoji", "Segoe UI Symbol";
+  font-family: var(--font-noto-sans-jp), -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -63,17 +73,28 @@ a {
   text-decoration: none;
 }
 
+button {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+  color: inherit;
+}
+
 /* Utilities */
 .notion-btn {
-  background: var(--bg-primary);
+  background: transparent;
   border: 1px solid var(--border-primary);
   color: var(--fg-primary);
-  padding: 6px 12px;
+  padding: 4px 10px;
   border-radius: 4px;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 500;
-  cursor: pointer;
   transition: background 0.1s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
 }
 
 .notion-btn:hover {
@@ -81,33 +102,25 @@ a {
 }
 
 .notion-btn.primary {
-  background: var(--accent-blue);
-  color: white;
-  border-color: var(--accent-blue);
+  background: var(--fg-primary);
+  color: var(--bg-primary);
+  border-color: var(--fg-primary);
 }
 
 .notion-btn.primary:hover {
-  background: #005ce6;
+  opacity: 0.9;
 }
 
-.notion-input {
+.custom-scrollbar::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
   background: transparent;
-  border: 1px solid var(--border-primary);
-  padding: 8px 12px;
-  border-radius: 4px;
-  color: var(--fg-primary);
-  font-size: 14px;
-  width: 100%;
+  border-radius: 5px;
 }
 
-.notion-input:focus {
-  outline: none;
-  border-color: var(--accent-blue);
-  box-shadow: 0 0 0 2px rgba(11, 108, 255, 0.2);
-}
-
-.sidebar-layout {
-  display: grid;
-  grid-template-columns: 240px 1fr;
-  min-height: 100vh;
+.custom-scrollbar:hover::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.1);
 }

@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { Outfit } from "next/font/google"; // Use Outfit for modern vibes
+import { Noto_Sans_JP } from "next/font/google";
 import "./globals.css";
 
-const outfit = Outfit({ 
+const notoSansJP = Noto_Sans_JP({
   subsets: ["latin"],
-  variable: "--font-outfit",
+  variable: "--font-noto-sans-jp",
   display: "swap",
 });
 
@@ -20,7 +20,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`${outfit.variable}`}>
+      <body className={`${notoSansJP.variable}`}>
         {children}
       </body>
     </html>
