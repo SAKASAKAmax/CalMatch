@@ -1,7 +1,14 @@
 'use client';
 
-import WeekView from "@/components/Calendar/WeekView";
+import { useRouter } from 'next/navigation';
+import { useEffect } from 'react';
 
 export default function DashboardPage() {
-    return <WeekView />;
+    const router = useRouter();
+    
+    useEffect(() => {
+        router.push('/');
+    }, [router]);
+
+    return null;
 }

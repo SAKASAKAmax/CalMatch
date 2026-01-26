@@ -1,79 +1,136 @@
 'use client';
 
 import { useState } from 'react';
-import { Clock, Calendar as CalendarIcon, ArrowRight } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { ArrowLeft, Calendar as CalendarIcon } from 'lucide-react';
 import Link from 'next/link';
 
 export default function NewEventPage() {
-    const [duration, setDuration] = useState(30);
+    const router = useRouter();
+    const [title, setTitle] = useState('');
+    const [duration, setDuration] = useState(60);
+    const [maxParticipants, setMaxParticipants] = useState(10);
+    const [deadline, setDeadline] = useState(30);
+
+    const handleCreate = () => {
+        if (!title.trim()) {
+            alert('タイトルを入力してください');
+            return;
+        }
+        
+        // Generate a simple ID (in production, this would be done server-side)
+        const eventId = Math.random().toString(36).substring(7);
+        
+        // Store event data in localStorage (temporary solution)
+        const eventData = {
+            id: eventId,
+            title,
+            duration,
+            maxParticipants,
+            deadline,
+            createdAt: new Date().toISOString(),
+            participants: []
+        };
+        
+        localStorage.setItem(`event_${eventId}`, JSON.stringify(eventData));
+        
+        // Navigate to event page
+        router.push(`/events/${eventId}`);
+    };
 
     return (
-        <div className="max-w-2xl mx-auto py-16 px-8">
-            <div className="mb-8">
-                <Link href="/dashboard" className="text-sm text-[var(--fg-secondary)] hover:text-[var(--fg-primary)] mb-4 inline-block">
-                    ← Back to Calendar
+        <div className="min-h-screen bg-[#fafafa] flex items-center justify-center p-8">
+            <div className="w-full max-w-2xl bg-white rounded-lg border border-[#e0e0e0] p-8">
+                <Link href="/" className="text-sm text-[#9b9b9b] hover:text-[#37352f] mb-6 inline-flex items-center gap-2">
+                    <ArrowLeft className="w-4 h-4" />
+                    トップに戻る
                 </Link>
-                <h1 className="text-3xl font-bold mb-2">New Request</h1>
-                <p className="text-[var(--fg-secondary)]">Create a link to share with others.</p>
-            </div>
+                
+                <h1 className="text-3xl font-bold mb-2 text-[#37352f] mt-4">新しいイベントを作成</h1>
+                <p className="text-[#9b9b9b] mb-8">日程調整用のリンクを生成します。</p>
 
-            <div className="space-y-8">
-                {/* Title Input */}
-                <div className="space-y-2">
-                    <label className="text-sm font-medium text-[var(--fg-secondary)] uppercase tracking-wide">
-                        Title
-                    </label>
-                    <input
-                        type="text"
-                        placeholder="e.g. Project Kickoff"
-                        className="notion-input text-lg py-3 px-0 border-0 border-b border-[var(--border-primary)] rounded-none focus:ring-0 focus:border-[var(--fg-primary)] placeholder-[var(--fg-placeholder)]"
-                    />
-                </div>
+                <div className="space-y-6">
+                    {/* Title */}
+                    <div>
+                        <label className="block text-sm font-semibold text-[#37352f] mb-2">
+                            タイトル <span className="text-[#eb5757]">*</span>
+                        </label>
+                        <input
+                            type="text"
+                            value={title}
+                            onChange={(e) => setTitle(e.target.value)}
+                            placeholder="例: プロジェクトキックオフミーティング"
+                            className="w-full px-4 py-3 border border-[#e0e0e0] rounded-lg focus:outline-none focus:border-[#37352f] text-[#37352f]"
+                        />
+                    </div>
 
-                {/* Duration Selection */}
-                <div className="space-y-3">
-                    <label className="text-sm font-medium text-[var(--fg-secondary)] uppercase tracking-wide flex items-center gap-2">
-                        <Clock className="w-4 h-4" /> Duration
-                    </label>
-                    <div className="flex gap-2">
-                        {[15, 30, 60].map((m) => (
-                            <button
-                                key={m}
-                                onClick={() => setDuration(m)}
-                                className={`px-4 py-2 rounded-md text-sm font-medium border transition-colors ${duration === m
-                                        ? 'bg-[var(--fg-primary)] text-[var(--bg-primary)] border-[var(--fg-primary)]'
-                                        : 'bg-[var(--bg-primary)] text-[var(--fg-primary)] border-[var(--border-primary)] hover:bg-[var(--bg-hover)]'
+                    {/* Duration */}
+                    <div>
+                        <label className="block text-sm font-semibold text-[#37352f] mb-2">
+                            予定時間 (分)
+                        </label>
+                        <div className="flex gap-2">
+                            {[30, 60, 90, 120].map((d) => (
+                                <button
+                                    key={d}
+                                    onClick={() => setDuration(d)}
+                                    className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                                        duration === d
+                                            ? 'bg-[#37352f] text-white'
+                                            : 'bg-white border border-[#e0e0e0] text-[#37352f] hover:bg-[#fafafa]'
                                     }`}
-                            >
-                                {m} min
-                            </button>
-                        ))}
-                        <div className="relative flex items-center">
-                            <input
-                                type="number"
-                                className="w-20 notion-input text-center"
-                                placeholder="Custom"
-                            />
-                            <span className="absolute right-3 text-xs text-[var(--fg-secondary)]">min</span>
+                                >
+                                    {d}分
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+
+                    {/* Max Participants */}
+                    <div>
+                        <label className="block text-sm font-semibold text-[#37352f] mb-2">
+                            最大参加人数
+                        </label>
+                        <input
+                            type="number"
+                            value={maxParticipants}
+                            onChange={(e) => setMaxParticipants(Number(e.target.value))}
+                            min="2"
+                            max="50"
+                            className="w-32 px-4 py-2 border border-[#e0e0e0] rounded-lg focus:outline-none focus:border-[#37352f] text-[#37352f]"
+                        />
+                    </div>
+
+                    {/* Deadline */}
+                    <div>
+                        <label className="block text-sm font-semibold text-[#37352f] mb-2">
+                            回答期限 (日)
+                        </label>
+                        <div className="flex gap-2">
+                            {[7, 14, 30].map((d) => (
+                                <button
+                                    key={d}
+                                    onClick={() => setDeadline(d)}
+                                    className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                                        deadline === d
+                                            ? 'bg-[#37352f] text-white'
+                                            : 'bg-white border border-[#e0e0e0] text-[#37352f] hover:bg-[#fafafa]'
+                                    }`}
+                                >
+                                    {d}日
+                                </button>
+                            ))}
                         </div>
                     </div>
                 </div>
 
-                {/* Deadline / Range (Mock for now) */}
-                <div className="space-y-3">
-                    <label className="text-sm font-medium text-[var(--fg-secondary)] uppercase tracking-wide flex items-center gap-2">
-                        <CalendarIcon className="w-4 h-4" /> Deadline / Range
-                    </label>
-                    <div className="p-4 border border-[var(--border-primary)] rounded-md text-sm text-[var(--fg-secondary)] bg-[var(--bg-secondary)] flex justify-between items-center cursor-not-allowed">
-                        <span>Next 2 Weeks (Default)</span>
-                        <span className="text-xs px-2 py-1 bg-[var(--bg-primary)] border border-[var(--border-primary)] rounded">Change</span>
-                    </div>
-                </div>
-
-                <div className="pt-8 flex justify-end">
-                    <button className="notion-btn primary px-6 py-2.5 text-base flex items-center gap-2 shadow-sm">
-                        Create & Get Link
-                        <ArrowRight className="w-4 h-4" />
+                <div className="mt-8 flex justify-end">
+                    <button
+                        onClick={handleCreate}
+                        className="bg-[#37352f] text-white font-semibold px-8 py-3 rounded-lg hover:bg-[#2f2d29] transition-colors flex items-center gap-2"
+                    >
+                        <CalendarIcon className="w-5 h-5" />
+                        リンクを生成
                     </button>
                 </div>
             </div>
