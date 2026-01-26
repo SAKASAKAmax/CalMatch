@@ -15,6 +15,7 @@ import { useSession } from 'next-auth/react';
 import Link from 'next/link';
 import WeekCalendar from '@/components/WeekCalendar';
 import CalendarSidebar from '@/components/CalendarSidebar';
+import MatchingSlotsDisplay from '@/components/MatchingSlotsDisplay';
 import { Schedule, Availability, User } from '@/types';
 
 // ランダムID生成
@@ -433,6 +434,14 @@ export default function EventPage({ params }: PageProps) {
               </h1>
               <p className="text-sm text-gray-500">
                 作成者: {schedule?.ownerName} | 参加者: {allUsers.length}人
+                {schedule?.duration && (
+                  <span className="ml-2 px-2 py-0.5 bg-blue-100 text-blue-700 rounded text-xs">
+                    🕐 {schedule.duration >= 60 
+                      ? `${Math.floor(schedule.duration / 60)}時間${schedule.duration % 60 > 0 ? `${schedule.duration % 60}分` : ''}`
+                      : `${schedule.duration}分`
+                    }
+                  </span>
+                )}
               </p>
             </div>
           </div>
@@ -456,14 +465,28 @@ export default function EventPage({ params }: PageProps) {
       {currentUser && (
         <div className="flex-1 flex overflow-hidden">
           {/* サイドバー */}
-          <CalendarSidebar
-            users={allUsers}
-            visibleUserIds={visibleUserIds}
-            onToggleUser={handleToggleUser}
-            currentUserId={currentUser.id}
-            onDeleteParticipant={handleDeleteParticipant}
-            onGoogleCalendarChange={handleGoogleCalendarChange}
-          />
+          <div className="w-64 flex flex-col border-r border-gray-200 bg-white overflow-hidden">
+            <div className="flex-1 overflow-y-auto">
+              <CalendarSidebar
+                users={allUsers}
+                visibleUserIds={visibleUserIds}
+                onToggleUser={handleToggleUser}
+                currentUserId={currentUser.id}
+                onDeleteParticipant={handleDeleteParticipant}
+                onGoogleCalendarChange={handleGoogleCalendarChange}
+              />
+            </div>
+            
+            {/* マッチング結果表示 */}
+            <div className="p-3 border-t border-gray-200 flex-shrink-0 overflow-y-auto max-h-80">
+              <MatchingSlotsDisplay
+                availabilities={availabilities}
+                userIds={allUsers.map(u => u.id)}
+                requiredDuration={schedule?.duration || 60}
+                participantCount={allUsers.length}
+              />
+            </div>
+          </div>
 
           {/* カレンダー */}
           <div className="flex-1 overflow-hidden">

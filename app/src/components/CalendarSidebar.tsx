@@ -106,7 +106,7 @@ export default function CalendarSidebar({
   };
 
   return (
-    <div className="w-56 bg-white border-r border-gray-200 flex flex-col h-full">
+    <div className="flex-1 bg-white flex flex-col overflow-hidden">
       {/* ヘッダー */}
       <div className="p-3 border-b border-gray-100">
         <h2 className="text-sm font-semibold text-gray-600">参加者</h2>
