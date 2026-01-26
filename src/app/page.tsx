@@ -24,15 +24,19 @@ export default function Home() {
         </p>
 
         <div className="flex flex-col sm:flex-row gap-4 w-full justify-center">
-          <button className="btn-primary flex items-center justify-center gap-2 group text-lg px-8 py-4">
-            Create Event
-            <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
-          </button>
+          <Link href="/dashboard">
+            <button className="btn-primary flex items-center justify-center gap-2 group text-lg px-8 py-4">
+              Create Event
+              <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+            </button>
+          </Link>
 
-          <button className="px-8 py-4 rounded-lg glass hover:bg-[rgba(255,255,255,0.05)] transition-colors text-lg font-medium flex items-center justify-center gap-2">
-            <Calendar className="w-5 h-5 text-gray-400" />
-            View Demo
-          </button>
+          <Link href="/dashboard">
+            <button className="px-8 py-4 rounded-lg glass hover:bg-[rgba(255,255,255,0.05)] transition-colors text-lg font-medium flex items-center justify-center gap-2">
+              <Calendar className="w-5 h-5 text-gray-400" />
+              View Demo
+            </button>
+          </Link>
         </div>
 
         {/* Mock Graphic or Feature Grid */}

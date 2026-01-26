@@ -6,9 +6,9 @@ export default function DashboardLayout({
     children: React.ReactNode;
 }) {
     return (
-        <div className="grid grid-cols-[240px_1fr] min-h-screen">
+        <div className="grid grid-cols-[240px_1fr] h-screen overflow-hidden">
             <Sidebar />
-            <main className="bg-[var(--bg-primary)] overflow-y-auto h-screen">
+            <main className="bg-[var(--bg-primary)] overflow-hidden">
                 {children}
             </main>
         </div>

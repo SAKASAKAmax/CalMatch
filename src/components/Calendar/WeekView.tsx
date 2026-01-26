@@ -5,15 +5,23 @@ import { startOfWeek, addWeeks, subWeeks } from 'date-fns';
 import CalendarHeader from './CalendarHeader';
 import WeekGrid from './Grid/WeekGrid';
 
-// Todo: Move to a shared mock data file or fetch hook
+// Mock events with multiple users
 const MOCK_EVENTS = [
-    { id: '1', title: '英会話', start: 9, end: 10, dayIndex: 0, color: 'var(--color-orange)' },
-    { id: '2', title: '移動 12:30', start: 12.5, end: 13, dayIndex: 0, color: 'var(--color-orange)' },
-    { id: '3', title: '比較社会経営学', start: 10.33, end: 11.83, dayIndex: 2, color: 'var(--color-purple)' },
-    { id: '4', title: '移動', start: 12, end: 13, dayIndex: 1, color: 'var(--color-orange)' },
-    { id: '5', title: '【絶対やる】MIX', start: 14.75, end: 16.75, dayIndex: 1, color: 'var(--color-yellow)' },
-    { id: '6', title: 'Ai勉強', start: 17.5, end: 19, dayIndex: 1, color: 'var(--color-yellow)' },
-    { id: '7', title: 'Josysco勉強会', start: 20, end: 21, dayIndex: 1, color: 'var(--color-blue)' },
+    // User 1 (サカモト) - Orange
+    { id: '1', title: '英会話', start: 9, end: 10, dayIndex: 0, color: 'var(--color-orange)', userName: 'サカモト' },
+    { id: '2', title: '移動', start: 12.5, end: 13, dayIndex: 0, color: 'var(--color-orange)', userName: 'サカモト' },
+    { id: '3', title: '比較社会経営学', start: 10.33, end: 11.83, dayIndex: 2, color: 'var(--color-orange)', userName: 'サカモト' },
+    { id: '4', title: '移動', start: 12, end: 13, dayIndex: 1, color: 'var(--color-orange)', userName: 'サカモト' },
+    
+    // User 2 (田中) - Purple  
+    { id: '5', title: 'ミーティング', start: 10, end: 11, dayIndex: 1, color: 'var(--color-purple)', userName: '田中' },
+    { id: '6', title: '資料作成', start: 13, end: 14, dayIndex: 1, color: 'var(--color-purple)', userName: '田中' },
+    { id: '7', title: '打ち合わせ', start: 9, end: 10.5, dayIndex: 2, color: 'var(--color-purple)', userName: '田中' },
+    
+    // User 3 (鈴木) - Blue
+    { id: '8', title: '開発作業', start: 9, end: 12, dayIndex: 1, color: 'var(--color-blue)', userName: '鈴木' },
+    { id: '9', title: 'レビュー', start: 13, end: 14, dayIndex: 1, color: 'var(--color-blue)', userName: '鈴木' },
+    { id: '10', title: '設計', start: 10, end: 12, dayIndex: 2, color: 'var(--color-blue)', userName: '鈴木' },
 ];
 
 export default function WeekView() {

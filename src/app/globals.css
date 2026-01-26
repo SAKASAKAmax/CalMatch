@@ -26,6 +26,9 @@
 
   /* Calendar Specific */
   --time-marker: #eb5757;
+  --grid-line: #e3e3e3;
+  --grid-line-light: #f0f0f0;
+  --today-bg: rgba(11, 108, 255, 0.03);
 
   /* Notion Colors for Events */
   --color-orange: #f8935a;
@@ -33,6 +36,7 @@
   --color-blue: #63b6e7;
   --color-pink: #efa6c2;
   --color-purple: #9f90fa;
+  --color-green: #4ec9b0;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -49,6 +53,10 @@
     --border-secondary: #2c2c2c;
 
     --selection: rgba(35, 131, 226, 0.2);
+    
+    --grid-line: #2c2c2c;
+    --grid-line-light: #232323;
+    --today-bg: rgba(11, 108, 255, 0.08);
   }
 }
 
@@ -123,4 +131,56 @@ button {
 
 .custom-scrollbar:hover::-webkit-scrollbar-thumb {
   background: rgba(0, 0, 0, 0.1);
+}
+
+/* Calendar Scrollbar (more visible) */
+.calendar-scrollbar::-webkit-scrollbar {
+  width: 12px;
+  background: var(--bg-secondary);
+}
+
+.calendar-scrollbar::-webkit-scrollbar-track {
+  background: var(--bg-secondary);
+  border-left: 1px solid var(--border-primary);
+}
+
+.calendar-scrollbar::-webkit-scrollbar-thumb {
+  background: var(--border-primary);
+  border-radius: 6px;
+  border: 3px solid var(--bg-secondary);
+}
+
+.calendar-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: var(--fg-secondary);
+}
+
+/* Tabular nums for consistent time display */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Calendar Scrollbar (more visible) */
+.calendar-scrollbar::-webkit-scrollbar {
+  width: 12px;
+  background: var(--bg-secondary);
+}
+
+.calendar-scrollbar::-webkit-scrollbar-track {
+  background: var(--bg-secondary);
+  border-left: 1px solid var(--border-primary);
+}
+
+.calendar-scrollbar::-webkit-scrollbar-thumb {
+  background: var(--border-primary);
+  border-radius: 6px;
+  border: 3px solid var(--bg-secondary);
+}
+
+.calendar-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: var(--fg-secondary);
+}
+
+/* Tabular nums for consistent time display */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
