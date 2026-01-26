@@ -15,16 +15,17 @@ export function getMonday(date: Date): Date {
 }
 
 /**
- * 週の日付情報を生成
+ * 週の日付情報を生成（開始日から7日間）
  */
 export function getWeekDays(baseDate: Date): WeekDay[] {
-  const monday = getMonday(baseDate);
+  const startDate = new Date(baseDate);
+  startDate.setHours(0, 0, 0, 0);
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
   return Array.from({ length: 7 }, (_, i) => {
-    const date = new Date(monday);
-    date.setDate(monday.getDate() + i);
+    const date = new Date(startDate);
+    date.setDate(startDate.getDate() + i);
     
     return {
       date,

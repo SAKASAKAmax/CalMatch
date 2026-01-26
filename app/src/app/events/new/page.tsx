@@ -1,0 +1,159 @@
+/**
+ * 新規イベント作成ページ
+ * 
+ * フロー:
+ * 1. イベント名・説明を入力
+ * 2. 作成者名を入力
+ * 3. 「作成」ボタンで調整を作成
+ * 4. 作成後、イベント詳細ページへ遷移
+ */
+'use client';
+
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { Schedule } from '@/types';
+
+// ランダムID生成
+const generateId = () => Math.random().toString(36).substring(2, 15);
+
+// ランダムカラー生成
+const generateColor = () => {
+  const colors = ['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899', '#06B6D4'];
+  return colors[Math.floor(Math.random() * colors.length)];
+};
+
+const SCHEDULES_STORAGE_KEY = 'calmatch_schedules';
+
+export default function NewEventPage() {
+  const router = useRouter();
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [ownerName, setOwnerName] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!title.trim() || !ownerName.trim()) {
+      alert('イベント名と作成者名は必須です');
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    try {
+      // 新しいスケジュールを作成
+      const newSchedule: Schedule = {
+        id: generateId(),
+        title: title.trim(),
+        description: description.trim() || undefined,
+        ownerId: generateId(),
+        ownerName: ownerName.trim(),
+        createdAt: new Date(),
+      };
+
+      // ローカルストレージに保存
+      const existingSchedules = localStorage.getItem(SCHEDULES_STORAGE_KEY);
+      const schedules: Schedule[] = existingSchedules ? JSON.parse(existingSchedules) : [];
+      schedules.push(newSchedule);
+      localStorage.setItem(SCHEDULES_STORAGE_KEY, JSON.stringify(schedules));
+
+      // オーナー情報も保存（このブラウザで作成したことを記録）
+      const ownerInfo = {
+        oderId: newSchedule.ownerId,
+        ownerName: newSchedule.ownerName,
+        color: generateColor(),
+        scheduleId: newSchedule.id,
+      };
+      localStorage.setItem(`calmatch_owner_${newSchedule.id}`, JSON.stringify(ownerInfo));
+
+      // イベント詳細ページへ遷移
+      router.push(`/events/${newSchedule.id}`);
+    } catch (error) {
+      console.error('イベント作成エラー:', error);
+      alert('イベントの作成に失敗しました');
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-50 py-12 px-4">
+      <div className="max-w-md mx-auto">
+        <div className="bg-white rounded-lg shadow-md p-6">
+          <h1 className="text-2xl font-bold text-gray-800 mb-6">
+            📅 新しい日程調整を作成
+          </h1>
+
+          <form onSubmit={handleSubmit} className="space-y-6">
+            {/* イベント名 */}
+            <div>
+              <label htmlFor="title" className="block text-sm font-medium text-gray-700 mb-1">
+                イベント名 <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="text"
+                id="title"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="例: チームランチ、プロジェクト打ち合わせ"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                maxLength={100}
+              />
+            </div>
+
+            {/* 説明（任意） */}
+            <div>
+              <label htmlFor="description" className="block text-sm font-medium text-gray-700 mb-1">
+                説明（任意）
+              </label>
+              <textarea
+                id="description"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="イベントの詳細や注意事項など"
+                rows={3}
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
+                maxLength={500}
+              />
+            </div>
+
+            {/* 作成者名 */}
+            <div>
+              <label htmlFor="ownerName" className="block text-sm font-medium text-gray-700 mb-1">
+                あなたの名前 <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="text"
+                id="ownerName"
+                value={ownerName}
+                onChange={(e) => setOwnerName(e.target.value)}
+                placeholder="例: 田中太郎"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                maxLength={50}
+              />
+              <p className="mt-1 text-xs text-gray-500">
+                参加者に表示される名前です
+              </p>
+            </div>
+
+            {/* 作成ボタン */}
+            <button
+              type="submit"
+              disabled={isSubmitting || !title.trim() || !ownerName.trim()}
+              className="w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 text-white font-medium rounded-md transition-colors"
+            >
+              {isSubmitting ? '作成中...' : '日程調整を作成'}
+            </button>
+          </form>
+
+          {/* 戻るリンク */}
+          <div className="mt-6 text-center">
+            <a href="/" className="text-sm text-gray-500 hover:text-gray-700">
+              ← トップに戻る
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

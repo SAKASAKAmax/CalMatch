@@ -1,65 +1,243 @@
+/**
+ * WeekCalendar - 週カレンダーのルートコンポーネント
+ * 
+ * 責務:
+ * - カレンダー全体のレイアウト管理
+ * - 慣性スクロールによる日付ナビゲーション
+ * - 各サブコンポーネントの統合
+ * 
+ * TODO Phase 5: Googleカレンダー連携
+ * - 背景にGoogle予定を表示（読み取り専用）
+ */
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import CalendarHeader from './CalendarHeader';
 import TimeAxis from './TimeAxis';
 import WeekGrid from './WeekGrid';
 import UserLegend from './UserLegend';
 import { User, Availability } from '@/types';
-import { getWeekDays, getMonday } from '@/utils/dateUtils';
+import { getWeekDays } from '@/utils/dateUtils';
 
 interface WeekCalendarProps {
   users: User[];
   availabilities: Availability[];
+  currentUser?: User; // Phase 3: 現在操作中のユーザー
+  onAddAvailability?: (availability: Availability) => void;
+  onUpdateAvailability?: (id: string, updates: Partial<Availability>) => void;
+  onDeleteAvailability?: (id: string) => void;
 }
 
-export default function WeekCalendar({ users, availabilities }: WeekCalendarProps) {
+export default function WeekCalendar({ 
+  users, 
+  availabilities,
+  currentUser,
+  onAddAvailability,
+  onUpdateAvailability,
+  onDeleteAvailability,
+}: WeekCalendarProps) {
   const [currentDate, setCurrentDate] = useState(new Date());
-  const hourHeight = 48; // 1時間あたりの高さ（px）
+  const [scrollOffset, setScrollOffset] = useState(0);
+  const hourHeight = 48;
+  const containerRef = useRef<HTMLDivElement>(null);
+  
+  // 慣性スクロール用
+  const velocityRef = useRef(0);
+  const positionRef = useRef(0);
+  const lastTimeRef = useRef(0);
+  const lastDeltaRef = useRef(0);
+  const animationFrameRef = useRef<number | null>(null);
+  const isScrollingRef = useRef(false);
+  const scrollTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const weekDays = useMemo(() => getWeekDays(currentDate), [currentDate]);
 
-  const handlePrevWeek = () => {
-    const newDate = new Date(currentDate);
-    newDate.setDate(newDate.getDate() - 7);
-    setCurrentDate(newDate);
-  };
+  // 1日分のスクロール幅（ピクセル）
+  const dayWidth = 120;
+  // 1日分のパーセント
+  const dayPercent = 14.28;
 
-  const handleNextWeek = () => {
-    const newDate = new Date(currentDate);
-    newDate.setDate(newDate.getDate() + 7);
-    setCurrentDate(newDate);
-  };
+  const handlePrevWeek = useCallback(() => {
+    setCurrentDate(prev => {
+      const newDate = new Date(prev);
+      newDate.setDate(newDate.getDate() - 7);
+      return newDate;
+    });
+  }, []);
+
+  const handleNextWeek = useCallback(() => {
+    setCurrentDate(prev => {
+      const newDate = new Date(prev);
+      newDate.setDate(newDate.getDate() + 7);
+      return newDate;
+    });
+  }, []);
 
   const handleToday = () => {
     setCurrentDate(new Date());
+    positionRef.current = 0;
+    velocityRef.current = 0;
+    setScrollOffset(0);
   };
 
+  // 慣性アニメーション
+  const runInertia = useCallback(() => {
+    const friction = 0.92; // 摩擦係数
+    const minVelocity = 0.5;
+    
+    const animate = () => {
+      velocityRef.current *= friction;
+      positionRef.current += velocityRef.current;
+      
+      // 日付の境界チェック
+      while (positionRef.current >= dayWidth) {
+        positionRef.current -= dayWidth;
+        setCurrentDate(prev => {
+          const newDate = new Date(prev);
+          newDate.setDate(newDate.getDate() + 1);
+          return newDate;
+        });
+      }
+      while (positionRef.current <= -dayWidth) {
+        positionRef.current += dayWidth;
+        setCurrentDate(prev => {
+          const newDate = new Date(prev);
+          newDate.setDate(newDate.getDate() - 1);
+          return newDate;
+        });
+      }
+      
+      // オフセットを更新
+      const offsetPercent = (positionRef.current / dayWidth) * dayPercent;
+      setScrollOffset(offsetPercent);
+      
+      // 速度が十分小さくなったら停止
+      if (Math.abs(velocityRef.current) < minVelocity) {
+        animationFrameRef.current = null;
+        return;
+      }
+      
+      animationFrameRef.current = requestAnimationFrame(animate);
+    };
+    
+    animationFrameRef.current = requestAnimationFrame(animate);
+  }, [dayWidth, dayPercent]);
+
+  // ホイールイベント
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    const handleWheel = (e: WheelEvent) => {
+      if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
+        e.preventDefault();
+        
+        // 進行中のアニメーションをキャンセル
+        if (animationFrameRef.current) {
+          cancelAnimationFrame(animationFrameRef.current);
+          animationFrameRef.current = null;
+        }
+        
+        const delta = e.shiftKey ? e.deltaY : e.deltaX;
+        const now = performance.now();
+        
+        // 速度を計算
+        if (lastTimeRef.current > 0) {
+          const dt = now - lastTimeRef.current;
+          if (dt > 0 && dt < 100) {
+            velocityRef.current = delta * 0.8;
+          }
+        }
+        lastTimeRef.current = now;
+        lastDeltaRef.current = delta;
+        
+        // 位置を更新
+        positionRef.current += delta;
+        
+        // 日付の境界チェック
+        while (positionRef.current >= dayWidth) {
+          positionRef.current -= dayWidth;
+          setCurrentDate(prev => {
+            const newDate = new Date(prev);
+            newDate.setDate(newDate.getDate() + 1);
+            return newDate;
+          });
+        }
+        while (positionRef.current <= -dayWidth) {
+          positionRef.current += dayWidth;
+          setCurrentDate(prev => {
+            const newDate = new Date(prev);
+            newDate.setDate(newDate.getDate() - 1);
+            return newDate;
+          });
+        }
+        
+        // オフセットを更新
+        const offsetPercent = (positionRef.current / dayWidth) * dayPercent;
+        setScrollOffset(offsetPercent);
+        
+        // スクロール中フラグ
+        isScrollingRef.current = true;
+        
+        // スクロール終了検知
+        if (scrollTimeoutRef.current) {
+          clearTimeout(scrollTimeoutRef.current);
+        }
+        scrollTimeoutRef.current = setTimeout(() => {
+          isScrollingRef.current = false;
+          lastTimeRef.current = 0;
+          runInertia();
+        }, 50);
+      }
+    };
+
+    container.addEventListener('wheel', handleWheel, { passive: false });
+    return () => {
+      container.removeEventListener('wheel', handleWheel);
+      if (animationFrameRef.current) {
+        cancelAnimationFrame(animationFrameRef.current);
+      }
+      if (scrollTimeoutRef.current) {
+        clearTimeout(scrollTimeoutRef.current);
+      }
+    };
+  }, [runInertia, dayWidth, dayPercent]);
+
   return (
-    <div className="h-screen flex flex-col bg-gray-50">
+    <div ref={containerRef} className="h-screen flex flex-col bg-gray-50">
       {/* ヘッダー */}
       <CalendarHeader
         weekDays={weekDays}
         onPrevWeek={handlePrevWeek}
         onNextWeek={handleNextWeek}
         onToday={handleToday}
+        scrollOffset={scrollOffset}
       />
 
       {/* カレンダー本体 */}
-      <div className="flex-1 flex overflow-hidden">
-        {/* 時間軸 */}
-        <div className="w-[60px] border-r border-gray-200 bg-white overflow-y-auto">
-          <TimeAxis hourHeight={hourHeight} />
-        </div>
+      <div className="flex-1 overflow-y-auto overflow-x-hidden">
+        <div className="flex" style={{ height: `${hourHeight * 24}px` }}>
+          {/* 時間軸 */}
+          <div className="w-[60px] flex-shrink-0 border-r border-gray-200 bg-white">
+            <TimeAxis hourHeight={hourHeight} />
+          </div>
 
-        {/* 週グリッド */}
-        <div className="flex-1 overflow-y-auto bg-white">
-          <div style={{ height: `${hourHeight * 24}px` }} className="relative">
+          {/* 週グリッド */}
+          <div 
+            className="flex-1 relative"
+            style={{ 
+              transform: `translateX(${-scrollOffset}%)`,
+            }} 
+          >
             <WeekGrid
               weekDays={weekDays}
               users={users}
               availabilities={availabilities}
               hourHeight={hourHeight}
+              currentUser={currentUser}
+              onAddAvailability={onAddAvailability}
+              onUpdateAvailability={onUpdateAvailability}
+              onDeleteAvailability={onDeleteAvailability}
             />
           </div>
         </div>
