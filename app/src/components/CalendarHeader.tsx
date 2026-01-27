@@ -35,15 +35,15 @@ export default function CalendarHeader({
   const weekOfMonth = getWeekOfMonth(displayDate);
 
   return (
-    <div className="bg-white border-b border-gray-200">
+    <div className="bg-white border-b border-gray-100">
       {/* ナビゲーション */}
       <div className="flex items-center justify-between px-4 py-3">
         {/* 左側：年月と週 */}
         <div className="flex items-baseline gap-3">
-          <h1 className="text-xl font-bold text-gray-800">
+          <h1 className="text-xl font-bold text-gray-900">
             {year} {month}月
           </h1>
-          <span className="text-sm text-gray-500">{weekOfMonth}週目</span>
+          <span className="text-sm text-gray-400">{weekOfMonth}週目</span>
         </div>
 
         {/* 右側：ナビゲーションボタン */}
@@ -76,9 +76,9 @@ export default function CalendarHeader({
       </div>
 
       {/* 曜日ヘッダー */}
-      <div className="grid grid-cols-[60px_repeat(7,1fr)] border-t border-gray-200 overflow-hidden">
+      <div className="grid grid-cols-[60px_repeat(7,1fr)] border-t border-gray-100 overflow-hidden">
         {/* 時間軸用の空白 */}
-        <div className="border-r border-gray-200" />
+        <div className="border-r border-gray-100" />
         
         {/* 曜日 */}
         <div 
@@ -91,18 +91,18 @@ export default function CalendarHeader({
           <div
             key={day.date.toISOString()}
             className={`
-              flex flex-col items-center py-2 border-r border-gray-200 last:border-r-0
-              ${day.isToday ? 'bg-blue-50' : ''}
+              flex flex-col items-center py-2 border-r border-gray-100 last:border-r-0
+              ${day.isToday ? '' : ''}
             `}
           >
-            <span className={`text-xs font-medium ${day.isToday ? 'text-blue-600' : 'text-gray-500'}`}>
+            <span className={`text-xs font-medium ${day.isToday ? 'text-gray-900' : 'text-gray-400'}`}>
               {day.dayOfWeek}
             </span>
             <span className={`
               text-lg font-semibold mt-0.5
               ${day.isToday 
-                ? 'text-white bg-blue-600 w-8 h-8 rounded-full flex items-center justify-center' 
-                : 'text-gray-800'
+                ? 'text-white bg-gray-900 w-8 h-8 rounded-full flex items-center justify-center' 
+                : 'text-gray-700'
               }
             `}>
               {day.date.getDate()}

@@ -180,14 +180,14 @@ export default function ConfirmScheduleModal({
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-[85vh] flex flex-col">
         {/* ヘッダー */}
-        <div className="px-6 py-4 border-b border-gray-200 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-t-xl">
+        <div className="px-6 py-4 border-b border-gray-100 bg-gray-900 rounded-t-xl">
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-xl font-bold text-white flex items-center gap-2">
                 <span className="text-2xl">📌</span>
                 日程を確定する
               </h2>
-              <p className="text-blue-100 text-sm mt-1">
+              <p className="text-gray-300 text-sm mt-1">
                 {step === 'select-slot' 
                   ? 'ステップ1: 空き時間を選択してください'
                   : 'ステップ2: 開始時間を選択してください'
@@ -207,16 +207,16 @@ export default function ConfirmScheduleModal({
           {/* ステップインジケーター */}
           <div className="flex items-center gap-2 mt-3">
             <div className={`flex items-center gap-1 px-3 py-1 rounded-full text-sm ${
-              step === 'select-slot' ? 'bg-white text-blue-600' : 'bg-blue-500 text-white'
+              step === 'select-slot' ? 'bg-white text-gray-900' : 'bg-gray-700 text-white'
             }`}>
               <span className="w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold">
                 {step === 'select-slot' ? '1' : '✓'}
               </span>
               <span>時間帯</span>
             </div>
-            <div className="w-8 h-0.5 bg-blue-400" />
+            <div className="w-8 h-0.5 bg-gray-600" />
             <div className={`flex items-center gap-1 px-3 py-1 rounded-full text-sm ${
-              step === 'select-time' ? 'bg-white text-blue-600' : 'bg-blue-500/50 text-blue-200'
+              step === 'select-time' ? 'bg-white text-gray-900' : 'bg-gray-700/50 text-gray-400'
             }`}>
               <span className="w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold">2</span>
               <span>開始時間</span>
@@ -238,7 +238,7 @@ export default function ConfirmScheduleModal({
               </p>
               <button
                 onClick={onCancel}
-                className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors"
+                className="px-4 py-2 bg-gray-500 hover:bg-gray-600 text-white rounded-lg transition-colors"
               >
                 調整を中止する
               </button>
@@ -255,7 +255,7 @@ export default function ConfirmScheduleModal({
                   {/* 日付ヘッダー */}
                   <div className="bg-gray-100 px-4 py-3 border-b border-gray-200">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-blue-600 rounded-lg flex flex-col items-center justify-center text-white">
+                      <div className="w-10 h-10 bg-gray-800 rounded-lg flex flex-col items-center justify-center text-white">
                         <span className="text-xs font-medium">
                           {getDayOfWeek(slots[0].startAt)}
                         </span>
@@ -275,10 +275,10 @@ export default function ConfirmScheduleModal({
                       <button
                         key={index}
                         onClick={() => handleSelectSlot(slot)}
-                        className="w-full px-4 py-3 flex items-center justify-between hover:bg-blue-50 transition-colors text-left"
+                        className="w-full px-4 py-3 flex items-center justify-between hover:bg-gray-100 transition-colors text-left"
                       >
                         <div className="flex items-center gap-4">
-                          <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center text-green-600">
+                          <div className="w-10 h-10 bg-gray-200 rounded-lg flex items-center justify-center text-gray-600">
                             ⏰
                           </div>
                           <div>
@@ -291,7 +291,7 @@ export default function ConfirmScheduleModal({
                           </div>
                         </div>
                         <div className="flex items-center gap-2">
-                          <span className="text-xs text-green-600 bg-green-100 px-2 py-1 rounded-full">
+                          <span className="text-xs text-gray-600 bg-gray-200 px-2 py-1 rounded-full">
                             ✓ 全員OK
                           </span>
                           <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -309,17 +309,17 @@ export default function ConfirmScheduleModal({
             <div className="space-y-4">
               {selectedSlot && (
                 <>
-                  <div className="bg-blue-50 rounded-lg p-4 mb-4">
+                  <div className="bg-gray-100 rounded-lg p-4 mb-4">
                     <div className="flex items-center justify-between">
                       <div>
-                        <p className="text-sm text-blue-600 font-medium">選択した時間帯</p>
-                        <p className="text-lg font-bold text-blue-800">
+                        <p className="text-sm text-gray-600 font-medium">選択した時間帯</p>
+                        <p className="text-lg font-bold text-gray-800">
                           {formatDate(selectedSlot.startAt)} {formatTime(selectedSlot.startAt)} 〜 {formatTime(selectedSlot.endAt)}
                         </p>
                       </div>
                       <button
                         onClick={handleBack}
-                        className="text-blue-600 hover:text-blue-800 text-sm flex items-center gap-1"
+                        className="text-gray-600 hover:text-gray-800 text-sm flex items-center gap-1"
                       >
                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
@@ -336,7 +336,7 @@ export default function ConfirmScheduleModal({
                   {/* iOSスタイルスクロールピッカー */}
                   <div className="relative bg-gray-50 rounded-xl overflow-hidden">
                     {/* 選択ハイライト（中央のバー） */}
-                    <div className="absolute inset-x-4 top-1/2 -translate-y-1/2 h-11 bg-blue-100 border-y border-blue-200 rounded-lg pointer-events-none z-10" />
+                    <div className="absolute inset-x-4 top-1/2 -translate-y-1/2 h-11 bg-gray-200 border-y border-gray-300 rounded-lg pointer-events-none z-10" />
                     
                     {/* グラデーションオーバーレイ（上） */}
                     <div className="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-gray-50 via-gray-50/80 to-transparent pointer-events-none z-20" />
@@ -372,11 +372,11 @@ export default function ConfirmScheduleModal({
                           >
                             <div className={`flex items-center gap-4 transition-all ${
                               isSelected 
-                                ? 'text-blue-700 font-bold text-xl' 
+                                ? 'text-gray-900 font-bold text-xl' 
                                 : 'text-gray-400 text-base'
                             }`}>
                               <span className="w-16 text-right">{formatTime(time)}</span>
-                              <span className={isSelected ? 'text-blue-400' : 'text-gray-300'}>〜</span>
+                              <span className={isSelected ? 'text-gray-500' : 'text-gray-300'}>〜</span>
                               <span className="w-16">{formatTime(endTime)}</span>
                             </div>
                           </div>
@@ -389,9 +389,9 @@ export default function ConfirmScheduleModal({
                   </div>
                   
                   {selectedStartTime && (
-                    <div className="mt-6 p-4 bg-green-50 rounded-lg border border-green-200">
-                      <p className="text-sm text-green-700 font-medium mb-1 text-center">確定する日時</p>
-                      <p className="text-xl font-bold text-green-800 text-center">
+                    <div className="mt-6 p-4 bg-gray-900 rounded-lg">
+                      <p className="text-sm text-gray-300 font-medium mb-1 text-center">確定する日時</p>
+                      <p className="text-xl font-bold text-white text-center">
                         {formatDate(selectedStartTime)}
                         {' '}
                         {formatTime(selectedStartTime)}
@@ -408,11 +408,11 @@ export default function ConfirmScheduleModal({
 
         {/* フッター */}
         {matchingSlots.length > 0 && (
-          <div className="px-6 py-4 border-t border-gray-200 bg-gray-50 rounded-b-xl">
+          <div className="px-6 py-4 border-t border-gray-100 bg-gray-50 rounded-b-xl">
             <div className="flex items-center justify-between">
               <button
                 onClick={onCancel}
-                className="px-4 py-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                className="px-4 py-2 text-gray-500 hover:bg-gray-200 rounded-lg transition-colors"
               >
                 調整を中止
               </button>
@@ -435,7 +435,7 @@ export default function ConfirmScheduleModal({
                   <button
                     onClick={handleConfirm}
                     disabled={!selectedStartTime || isConfirming}
-                    className="px-6 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 text-white rounded-lg transition-colors flex items-center gap-2"
+                    className="px-6 py-2 bg-gray-900 hover:bg-gray-800 disabled:bg-gray-400 text-white rounded-lg transition-colors flex items-center gap-2"
                   >
                     {isConfirming ? (
                       <>

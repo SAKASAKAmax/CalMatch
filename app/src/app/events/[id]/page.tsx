@@ -522,7 +522,7 @@ export default function EventPage({ params }: PageProps) {
               <button
                 type="submit"
                 disabled={!guestName.trim()}
-                className="w-full py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 text-white rounded-md transition-colors"
+                className="w-full py-2 bg-gray-900 hover:bg-gray-800 disabled:bg-gray-400 text-white rounded-md transition-colors"
               >
                 参加する
               </button>
@@ -532,12 +532,12 @@ export default function EventPage({ params }: PageProps) {
       )}
 
       {/* ヘッダー */}
-      <div className="bg-white border-b border-gray-200 px-4 py-3">
+      <div className="bg-white border-b border-gray-100 px-4 py-3">
         <div className="max-w-6xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-4">
             <Link
               href="/"
-              className="text-gray-500 hover:text-gray-700 transition-colors"
+              className="text-gray-400 hover:text-gray-600 transition-colors"
               title="トップに戻る"
             >
               <svg
@@ -556,30 +556,30 @@ export default function EventPage({ params }: PageProps) {
             </Link>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-lg font-bold text-gray-800">
+                <h1 className="text-lg font-bold text-gray-900">
                   {schedule?.title}
                 </h1>
                 {/* ステータスバッジ */}
                 {schedule?.status === 'confirmed' && (
-                  <span className="px-2 py-0.5 bg-green-100 text-green-700 rounded text-xs font-medium">
+                  <span className="px-2 py-0.5 bg-gray-900 text-white rounded text-xs font-medium">
                     ✓ 確定済み
                   </span>
                 )}
                 {schedule?.status === 'cancelled' && (
-                  <span className="px-2 py-0.5 bg-red-100 text-red-700 rounded text-xs font-medium">
+                  <span className="px-2 py-0.5 bg-gray-300 text-gray-600 rounded text-xs font-medium">
                     中止
                   </span>
                 )}
                 {(!schedule?.status || schedule?.status === 'open') && (
-                  <span className="px-2 py-0.5 bg-yellow-100 text-yellow-700 rounded text-xs font-medium">
+                  <span className="px-2 py-0.5 bg-gray-100 text-gray-600 rounded text-xs font-medium">
                     調整中
                   </span>
                 )}
               </div>
-              <p className="text-sm text-gray-500">
+              <p className="text-sm text-gray-400">
                 作成者: {schedule?.ownerName} | 参加者: {allUsers.length}人
                 {schedule?.duration && (
-                  <span className="ml-2 px-2 py-0.5 bg-blue-100 text-blue-700 rounded text-xs">
+                  <span className="ml-2 px-2 py-0.5 bg-gray-100 text-gray-600 rounded text-xs">
                     🕐 {schedule.duration >= 60 
                       ? `${Math.floor(schedule.duration / 60)}時間${schedule.duration % 60 > 0 ? `${schedule.duration % 60}分` : ''}`
                       : `${schedule.duration}分`
@@ -594,7 +594,7 @@ export default function EventPage({ params }: PageProps) {
             {isOwner && (!schedule?.status || schedule?.status === 'open') && allUsers.length >= 2 && (
               <button
                 onClick={() => setShowConfirmModal(true)}
-                className="px-3 py-1.5 text-sm bg-purple-600 hover:bg-purple-700 text-white rounded-md transition-colors flex items-center gap-1"
+                className="px-3 py-1.5 text-sm bg-gray-900 hover:bg-gray-800 text-white rounded-md transition-colors flex items-center gap-1"
               >
                 📌 日程を確定
               </button>
@@ -603,7 +603,7 @@ export default function EventPage({ params }: PageProps) {
             {isOwner && (schedule?.status === 'confirmed' || schedule?.status === 'cancelled') && (
               <button
                 onClick={handleReopenSchedule}
-                className="px-3 py-1.5 text-sm bg-orange-600 hover:bg-orange-700 text-white rounded-md transition-colors flex items-center gap-1"
+                className="px-3 py-1.5 text-sm bg-gray-600 hover:bg-gray-700 text-white rounded-md transition-colors flex items-center gap-1"
               >
                 🔄 調整を再開
               </button>
@@ -612,14 +612,14 @@ export default function EventPage({ params }: PageProps) {
             {allUsers.length >= 2 && (
               <button
                 onClick={() => setShowMatchingModal(true)}
-                className="px-3 py-1.5 text-sm bg-green-600 hover:bg-green-700 text-white rounded-md transition-colors flex items-center gap-1"
+                className="px-3 py-1.5 text-sm bg-gray-700 hover:bg-gray-800 text-white rounded-md transition-colors flex items-center gap-1"
               >
                 🎯 全員の空き時間
               </button>
             )}
             <button
               onClick={handleCopyLink}
-              className="px-3 py-1.5 text-sm bg-blue-600 hover:bg-blue-700 text-white rounded-md transition-colors"
+              className="px-3 py-1.5 text-sm bg-gray-500 hover:bg-gray-600 text-white rounded-md transition-colors"
             >
               🔗 リンクをコピー
             </button>
@@ -635,13 +635,13 @@ export default function EventPage({ params }: PageProps) {
 
       {/* 確定済みバナー */}
       {schedule?.status === 'confirmed' && schedule?.confirmedSlot && (
-        <div className="bg-gradient-to-r from-green-500 to-emerald-600 text-white px-4 py-3">
+        <div className="bg-gray-900 text-white px-4 py-3">
           <div className="max-w-6xl mx-auto flex items-center justify-between">
             <div className="flex items-center gap-4">
               <span className="text-2xl">🎉</span>
               <div>
                 <p className="font-bold">日程が確定しました！</p>
-                <p className="text-green-100">
+                <p className="text-gray-300">
                   {new Date(schedule.confirmedSlot.startAt).toLocaleDateString('ja-JP', {
                     year: 'numeric',
                     month: 'long',
@@ -667,12 +667,12 @@ export default function EventPage({ params }: PageProps) {
 
       {/* 中止バナー */}
       {schedule?.status === 'cancelled' && (
-        <div className="bg-gradient-to-r from-red-500 to-rose-600 text-white px-4 py-3">
+        <div className="bg-gray-500 text-white px-4 py-3">
           <div className="max-w-6xl mx-auto flex items-center gap-4">
             <span className="text-2xl">❌</span>
             <div>
               <p className="font-bold">この日程調整は中止されました</p>
-              <p className="text-red-100">作成者が調整を中止しました</p>
+              <p className="text-gray-200">作成者が調整を中止しました</p>
             </div>
           </div>
         </div>
@@ -682,7 +682,7 @@ export default function EventPage({ params }: PageProps) {
       {currentUser && (
         <div className="flex-1 flex overflow-hidden">
           {/* サイドバー */}
-          <div className="w-64 flex flex-col border-r border-gray-200 bg-white overflow-hidden">
+          <div className="w-64 flex flex-col border-r border-gray-100 bg-white overflow-hidden">
             <div className="flex-1 overflow-y-auto">
               <CalendarSidebar
                 users={allUsers}
@@ -695,7 +695,7 @@ export default function EventPage({ params }: PageProps) {
             </div>
             
             {/* マッチング結果表示 */}
-            <div className="p-3 border-t border-gray-200 flex-shrink-0 overflow-y-auto max-h-80">
+            <div className="p-3 border-t border-gray-100 flex-shrink-0 overflow-y-auto max-h-80">
               <MatchingSlotsDisplay
                 availabilities={availabilities}
                 userIds={allUsers.map(u => u.id)}
@@ -724,7 +724,7 @@ export default function EventPage({ params }: PageProps) {
             <div className="absolute bottom-6 right-6 flex flex-col items-end gap-3">
               {/* 成功メッセージ */}
               {showSubmitSuccess && (
-                <div className="bg-green-500 text-white px-6 py-3 rounded-lg shadow-lg flex items-center gap-2 animate-bounce">
+                <div className="bg-gray-900 text-white px-6 py-3 rounded-lg shadow-lg flex items-center gap-2 animate-bounce">
                   <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                   </svg>
@@ -740,7 +740,7 @@ export default function EventPage({ params }: PageProps) {
                   className={`px-6 py-3 rounded-lg shadow-lg font-medium transition-all flex items-center gap-2 ${
                     hasSubmitted
                       ? 'bg-gray-400 text-white cursor-default'
-                      : 'bg-green-600 hover:bg-green-700 text-white hover:scale-105'
+                      : 'bg-gray-900 hover:bg-gray-800 text-white hover:scale-105'
                   }`}
                 >
                   {hasSubmitted ? (

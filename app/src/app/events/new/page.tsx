@@ -206,7 +206,7 @@ export default function NewEventPage() {
             <button
               type="submit"
               disabled={isSubmitting || !title.trim() || !ownerName.trim()}
-              className="w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 text-white font-medium rounded-md transition-colors"
+              className="w-full py-3 px-4 bg-gray-900 hover:bg-gray-800 disabled:bg-gray-400 text-white font-medium rounded-md transition-colors"
             >
               {isSubmitting ? '作成中...' : '日程調整を作成'}
             </button>

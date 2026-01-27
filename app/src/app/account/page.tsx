@@ -144,9 +144,9 @@ export default function AccountPage() {
   return (
     <div className="min-h-screen bg-gray-50">
       {/* ヘッダー */}
-      <header className="bg-white border-b border-gray-200 px-6 py-4">
+      <header className="bg-white border-b border-gray-100 px-6 py-4">
         <div className="max-w-2xl mx-auto flex items-center justify-between">
-          <Link href="/" className="text-xl font-bold text-gray-800">
+          <Link href="/" className="text-xl font-bold text-gray-900">
             CalMatch
           </Link>
           <Link
@@ -219,7 +219,7 @@ export default function AccountPage() {
               <button
                 onClick={handleSave}
                 disabled={isSaving}
-                className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:bg-gray-400 transition"
+                className="px-4 py-2 bg-gray-900 text-white rounded-md hover:bg-gray-800 disabled:bg-gray-400 transition"
               >
                 {isSaving ? "保存中..." : "保存"}
               </button>
@@ -250,7 +250,7 @@ export default function AccountPage() {
             <button
               onClick={fetchCalendars}
               disabled={isLoadingCalendars}
-              className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:bg-gray-400 transition flex items-center gap-2"
+              className="px-4 py-2 bg-gray-900 text-white rounded-md hover:bg-gray-800 disabled:bg-gray-400 transition flex items-center gap-2"
             >
               {isLoadingCalendars ? (
                 <>
@@ -301,7 +301,7 @@ export default function AccountPage() {
               </div>
               <button
                 onClick={fetchCalendars}
-                className="text-sm text-blue-600 hover:text-blue-700"
+                className="text-sm text-gray-600 hover:text-gray-800"
               >
                 カレンダー一覧を更新
               </button>
@@ -323,7 +323,7 @@ export default function AccountPage() {
           </p>
           <button
             onClick={() => signOut({ callbackUrl: "/" })}
-            className="px-4 py-2 border border-red-300 text-red-600 rounded-md hover:bg-red-50 transition"
+            className="px-4 py-2 border border-gray-300 text-gray-600 rounded-md hover:bg-gray-50 transition"
           >
             ログアウト
           </button>

@@ -31,9 +31,9 @@ export function Header() {
   }, [session]);
 
   return (
-    <header className="bg-white border-b border-gray-200 px-6 py-4">
+    <header className="bg-white border-b border-gray-100 px-6 py-4">
       <div className="max-w-7xl mx-auto flex items-center justify-between">
-        <Link href="/" className="text-xl font-bold text-gray-800">
+        <Link href="/" className="text-xl font-bold text-gray-900">
           CalMatch
         </Link>
 
@@ -44,7 +44,7 @@ export function Header() {
             <div className="flex items-center gap-4">
               <Link
                 href="/events/new"
-                className="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition text-sm font-medium"
+                className="bg-gray-900 text-white px-4 py-2 rounded-lg hover:bg-gray-800 transition text-sm font-medium"
               >
                 新しいイベントを作成
               </Link>
