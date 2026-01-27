@@ -42,18 +42,20 @@ export async function POST(
     console.log('[API] Session User:', session?.user?.email);
 
     // userIdの決定：ボディ > セッションEmail > セッションID > 匿名
-    // このロジックにより、フロントからIDが来なくてもエラーにならない
     const userId = body.userId || session?.user?.email || session?.user?.id || "anonymous_user";
 
     console.log(`[API] Using userId: ${userId}`);
 
+    // sourceの正規化 (Prisma EnumはMANUAL, NL, GOOGLE)
+    const normalizedSource = (body.source || 'MANUAL').toUpperCase();
+
     const newAvailability = await prisma.availability.create({
       data: {
-        id: body.id, // クライアントで生成したIDがあれば使用
+        id: body.id,
         userId: userId,
         startAt: new Date(body.startAt),
         endAt: new Date(body.endAt),
-        source: body.source || 'MANUAL',
+        source: normalizedSource as any, // 型定義エラー回避のためas any使用
         scheduleId: id,
         participantId: body.participantId,
       },
