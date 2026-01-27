@@ -17,7 +17,8 @@ import WeekCalendar from '@/components/WeekCalendar';
 import CalendarSidebar from '@/components/CalendarSidebar';
 import MatchingSlotsDisplay from '@/components/MatchingSlotsDisplay';
 import MatchingSlotsModal from '@/components/MatchingSlotsModal';
-import { Schedule, Availability, User } from '@/types';
+import ConfirmScheduleModal from '@/components/ConfirmScheduleModal';
+import { Schedule, Availability, User, ConfirmedSlot } from '@/types';
 
 // ランダムID生成
 const generateId = () => Math.random().toString(36).substring(2, 15);
@@ -64,6 +65,9 @@ export default function EventPage({ params }: PageProps) {
   
   // マッチング結果ポップアップ
   const [showMatchingModal, setShowMatchingModal] = useState(false);
+  
+  // 日程確定モーダル
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
 
   // ログインユーザーの表示名を初回のみ自動入力
   useEffect(() => {
@@ -333,6 +337,98 @@ export default function EventPage({ params }: PageProps) {
     return availabilities.filter(av => av.userId === currentUser.id).length;
   }, [availabilities, currentUser]);
 
+  // 作成者かどうか判定
+  const isOwner = useMemo(() => {
+    if (!currentUser || !schedule) return false;
+    // ownerIdと一致するか、またはownerEmailと一致するか
+    return currentUser.id === schedule.ownerId || 
+           (session?.user?.email && session.user.email === schedule.ownerEmail);
+  }, [currentUser, schedule, session]);
+
+  // 日程確定処理
+  const handleConfirmSchedule = useCallback(async (slot: ConfirmedSlot) => {
+    try {
+      const res = await fetch(`/api/schedules/${scheduleId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          status: 'confirmed',
+          confirmedSlot: {
+            startAt: slot.startAt.toISOString(),
+            endAt: slot.endAt.toISOString(),
+          },
+        }),
+      });
+      
+      if (res.ok) {
+        const updated = await res.json();
+        setSchedule({
+          ...updated,
+          createdAt: new Date(updated.createdAt),
+          confirmedSlot: updated.confirmedSlot ? {
+            startAt: new Date(updated.confirmedSlot.startAt),
+            endAt: new Date(updated.confirmedSlot.endAt),
+          } : undefined,
+        });
+        setShowConfirmModal(false);
+      }
+    } catch (error) {
+      console.error('確定処理エラー:', error);
+      alert('確定処理に失敗しました');
+    }
+  }, [scheduleId]);
+
+  // 調整中止（キャンセル）処理
+  const handleCancelSchedule = useCallback(async () => {
+    if (!confirm('本当に調整を中止しますか？')) return;
+    
+    try {
+      const res = await fetch(`/api/schedules/${scheduleId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'cancelled' }),
+      });
+      
+      if (res.ok) {
+        const updated = await res.json();
+        setSchedule({
+          ...updated,
+          createdAt: new Date(updated.createdAt),
+        });
+        setShowConfirmModal(false);
+      }
+    } catch (error) {
+      console.error('中止処理エラー:', error);
+      alert('中止処理に失敗しました');
+    }
+  }, [scheduleId]);
+
+  // 調整を再開する
+  const handleReopenSchedule = useCallback(async () => {
+    try {
+      const res = await fetch(`/api/schedules/${scheduleId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          status: 'open',
+          confirmedSlot: null,
+        }),
+      });
+      
+      if (res.ok) {
+        const updated = await res.json();
+        setSchedule({
+          ...updated,
+          createdAt: new Date(updated.createdAt),
+          confirmedSlot: undefined,
+        });
+      }
+    } catch (error) {
+      console.error('再開処理エラー:', error);
+      alert('再開処理に失敗しました');
+    }
+  }, [scheduleId]);
+
   // 参加者を削除（自分のみ削除可能）
   const handleDeleteParticipant = useCallback(async (userId: string) => {
     // サーバーから参加者と空き日程を削除
@@ -459,9 +555,27 @@ export default function EventPage({ params }: PageProps) {
               </svg>
             </Link>
             <div>
-              <h1 className="text-lg font-bold text-gray-800">
-                {schedule?.title}
-              </h1>
+              <div className="flex items-center gap-2">
+                <h1 className="text-lg font-bold text-gray-800">
+                  {schedule?.title}
+                </h1>
+                {/* ステータスバッジ */}
+                {schedule?.status === 'confirmed' && (
+                  <span className="px-2 py-0.5 bg-green-100 text-green-700 rounded text-xs font-medium">
+                    ✓ 確定済み
+                  </span>
+                )}
+                {schedule?.status === 'cancelled' && (
+                  <span className="px-2 py-0.5 bg-red-100 text-red-700 rounded text-xs font-medium">
+                    中止
+                  </span>
+                )}
+                {(!schedule?.status || schedule?.status === 'open') && (
+                  <span className="px-2 py-0.5 bg-yellow-100 text-yellow-700 rounded text-xs font-medium">
+                    調整中
+                  </span>
+                )}
+              </div>
               <p className="text-sm text-gray-500">
                 作成者: {schedule?.ownerName} | 参加者: {allUsers.length}人
                 {schedule?.duration && (
@@ -481,6 +595,24 @@ export default function EventPage({ params }: PageProps) {
                 👤 {currentUser.displayName}
               </span>
             )}
+            {/* 作成者のみ：日程確定ボタン */}
+            {isOwner && (!schedule?.status || schedule?.status === 'open') && allUsers.length >= 2 && (
+              <button
+                onClick={() => setShowConfirmModal(true)}
+                className="px-3 py-1.5 text-sm bg-purple-600 hover:bg-purple-700 text-white rounded-md transition-colors flex items-center gap-1"
+              >
+                📌 日程を確定
+              </button>
+            )}
+            {/* 作成者のみ：再開ボタン */}
+            {isOwner && (schedule?.status === 'confirmed' || schedule?.status === 'cancelled') && (
+              <button
+                onClick={handleReopenSchedule}
+                className="px-3 py-1.5 text-sm bg-orange-600 hover:bg-orange-700 text-white rounded-md transition-colors flex items-center gap-1"
+              >
+                🔄 調整を再開
+              </button>
+            )}
             {/* 全員の空き時間ボタン */}
             {allUsers.length >= 2 && (
               <button
@@ -499,6 +631,51 @@ export default function EventPage({ params }: PageProps) {
           </div>
         </div>
       </div>
+
+      {/* 確定済みバナー */}
+      {schedule?.status === 'confirmed' && schedule?.confirmedSlot && (
+        <div className="bg-gradient-to-r from-green-500 to-emerald-600 text-white px-4 py-3">
+          <div className="max-w-6xl mx-auto flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <span className="text-2xl">🎉</span>
+              <div>
+                <p className="font-bold">日程が確定しました！</p>
+                <p className="text-green-100">
+                  {new Date(schedule.confirmedSlot.startAt).toLocaleDateString('ja-JP', {
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric',
+                    weekday: 'long',
+                  })}
+                  {' '}
+                  {new Date(schedule.confirmedSlot.startAt).toLocaleTimeString('ja-JP', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })}
+                  {' 〜 '}
+                  {new Date(schedule.confirmedSlot.endAt).toLocaleTimeString('ja-JP', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 中止バナー */}
+      {schedule?.status === 'cancelled' && (
+        <div className="bg-gradient-to-r from-red-500 to-rose-600 text-white px-4 py-3">
+          <div className="max-w-6xl mx-auto flex items-center gap-4">
+            <span className="text-2xl">❌</span>
+            <div>
+              <p className="font-bold">この日程調整は中止されました</p>
+              <p className="text-red-100">作成者が調整を中止しました</p>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* メインコンテンツ（サイドバー + カレンダー） */}
       {currentUser && (
@@ -602,6 +779,19 @@ export default function EventPage({ params }: PageProps) {
           requiredDuration={schedule?.duration || 60}
           participantCount={allUsers.length}
           onClose={() => setShowMatchingModal(false)}
+        />
+      )}
+
+      {/* 日程確定モーダル */}
+      {showConfirmModal && (
+        <ConfirmScheduleModal
+          availabilities={availabilities}
+          userIds={allUsers.map(u => u.id)}
+          requiredDuration={schedule?.duration || 60}
+          participantCount={allUsers.length}
+          onConfirm={handleConfirmSchedule}
+          onCancel={handleCancelSchedule}
+          onClose={() => setShowConfirmModal(false)}
         />
       )}
     </div>

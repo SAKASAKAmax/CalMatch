@@ -34,6 +34,13 @@ export interface WeekDay {
 }
 
 // Phase 3: 調整（イベント）型
+export type ScheduleStatus = 'open' | 'confirmed' | 'cancelled';
+
+export interface ConfirmedSlot {
+  startAt: Date;
+  endAt: Date;
+}
+
 export interface Schedule {
   id: string;
   title: string;
@@ -45,6 +52,8 @@ export interface Schedule {
   maxParticipants?: number;
   deadline?: Date;
   createdAt: Date;
+  status?: ScheduleStatus; // 'open' | 'confirmed' | 'cancelled'
+  confirmedSlot?: ConfirmedSlot; // 確定した日時
 }
 
 // Phase 3: ゲストユーザー型（ログインなしで参加する人）
