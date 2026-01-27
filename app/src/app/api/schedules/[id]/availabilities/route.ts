@@ -8,6 +8,7 @@
  */
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { auth } from '@/auth';
 
 export async function GET(
   request: Request,
@@ -36,10 +37,20 @@ export async function POST(
 
     console.log('[API] New Availability Body:', JSON.stringify(body, null, 2));
 
+    // 認証セッションの取得
+    const session = await auth();
+    console.log('[API] Session User:', session?.user?.email);
+
+    // userIdの決定：ボディ > セッションEmail > セッションID > 匿名
+    // このロジックにより、フロントからIDが来なくてもエラーにならない
+    const userId = body.userId || session?.user?.email || session?.user?.id || "anonymous_user";
+
+    console.log(`[API] Using userId: ${userId}`);
+
     const newAvailability = await prisma.availability.create({
       data: {
-        id: body.id,
-        userId: body.userId, // ここが怪しい
+        id: body.id, // クライアントで生成したIDがあれば使用
+        userId: userId,
         startAt: new Date(body.startAt),
         endAt: new Date(body.endAt),
         source: body.source || 'MANUAL',
