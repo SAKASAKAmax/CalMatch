@@ -590,11 +590,6 @@ export default function EventPage({ params }: PageProps) {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            {currentUser && (
-              <span className="text-sm text-gray-600">
-                👤 {currentUser.displayName}
-              </span>
-            )}
             {/* 作成者のみ：日程確定ボタン */}
             {isOwner && (!schedule?.status || schedule?.status === 'open') && allUsers.length >= 2 && (
               <button
@@ -628,6 +623,12 @@ export default function EventPage({ params }: PageProps) {
             >
               🔗 リンクをコピー
             </button>
+            {/* アカウント表示（右端） */}
+            {currentUser && (
+              <span className="text-sm text-gray-600 ml-2">
+                👤 {currentUser.displayName}
+              </span>
+            )}
           </div>
         </div>
       </div>
