@@ -6,56 +6,7 @@
  * DELETE: 参加者を削除（その参加者の空き日程も削除）
  */
 import { NextResponse } from 'next/server';
-import fs from 'fs';
-import path from 'path';
-
-const DATA_DIR = path.join(process.cwd(), 'data');
-
-function getParticipantsFile(scheduleId: string) {
-  return path.join(DATA_DIR, `participants_${scheduleId}.json`);
-}
-
-function getAvailabilitiesFile(scheduleId: string) {
-  return path.join(DATA_DIR, `availabilities_${scheduleId}.json`);
-}
-
-function ensureDataDir() {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-  }
-}
-
-function readParticipants(scheduleId: string) {
-  ensureDataDir();
-  const file = getParticipantsFile(scheduleId);
-  if (!fs.existsSync(file)) {
-    return [];
-  }
-  const data = fs.readFileSync(file, 'utf-8');
-  return JSON.parse(data);
-}
-
-function writeParticipants(scheduleId: string, participants: any[]) {
-  ensureDataDir();
-  const file = getParticipantsFile(scheduleId);
-  fs.writeFileSync(file, JSON.stringify(participants, null, 2));
-}
-
-function readAvailabilities(scheduleId: string) {
-  ensureDataDir();
-  const file = getAvailabilitiesFile(scheduleId);
-  if (!fs.existsSync(file)) {
-    return [];
-  }
-  const data = fs.readFileSync(file, 'utf-8');
-  return JSON.parse(data);
-}
-
-function writeAvailabilities(scheduleId: string, availabilities: any[]) {
-  ensureDataDir();
-  const file = getAvailabilitiesFile(scheduleId);
-  fs.writeFileSync(file, JSON.stringify(availabilities, null, 2));
-}
+import { prisma } from '@/lib/prisma';
 
 export async function GET(
   request: Request,
@@ -63,11 +14,14 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
-    const participants = readParticipants(id);
+    const participants = await prisma.participant.findMany({
+      where: { scheduleId: id },
+      orderBy: { createdAt: 'asc' },
+    });
     return NextResponse.json(participants);
   } catch (error) {
     console.error('参加者読み込みエラー:', error);
-    return NextResponse.json([], { status: 500 });
+    return NextResponse.json({ error: 'データの取得に失敗しました' }, { status: 500 });
   }
 }
 
@@ -77,15 +31,31 @@ export async function POST(
 ) {
   try {
     const { id } = await params;
-    const newParticipant = await request.json();
-    const participants = readParticipants(id);
-    
+    const body = await request.json();
+
     // 既存の参加者でないか確認
-    if (!participants.some((p: any) => p.id === newParticipant.id)) {
-      participants.push(newParticipant);
-      writeParticipants(id, participants);
+    const existing = await prisma.participant.findFirst({
+      where: {
+        scheduleId: id,
+        id: body.id,
+      },
+    });
+
+    if (existing) {
+      return NextResponse.json(existing, { status: 200 });
     }
-    
+
+    // 新規参加者を作成
+    const newParticipant = await prisma.participant.create({
+      data: {
+        id: body.id,
+        displayName: body.displayName,
+        color: body.color,
+        email: body.email,
+        scheduleId: id,
+      },
+    });
+
     return NextResponse.json(newParticipant, { status: 201 });
   } catch (error) {
     console.error('参加者保存エラー:', error);
@@ -100,17 +70,12 @@ export async function DELETE(
   try {
     const { id } = await params;
     const { participantId } = await request.json();
-    
-    // 参加者を削除
-    const participants = readParticipants(id);
-    const filteredParticipants = participants.filter((p: any) => p.id !== participantId);
-    writeParticipants(id, filteredParticipants);
-    
-    // その参加者の空き日程も削除
-    const availabilities = readAvailabilities(id);
-    const filteredAvailabilities = availabilities.filter((a: any) => a.userId !== participantId);
-    writeAvailabilities(id, filteredAvailabilities);
-    
+
+    // Prismaのカスケード削除により、その参加者の空き日程も自動削除される
+    await prisma.participant.delete({
+      where: { id: participantId },
+    });
+
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('参加者削除エラー:', error);

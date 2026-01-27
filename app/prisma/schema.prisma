@@ -1,0 +1,84 @@
+// CalMatch Database Schema
+// データベース: PostgreSQL (Supabase)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// スケジュール（イベント）モデル
+model Schedule {
+  id            String         @id @default(cuid())
+  title         String
+  description   String?
+  ownerId       String
+  ownerName     String
+  ownerEmail    String?
+  duration      Int?           @default(60) // 分単位
+  maxParticipants Int?
+  deadline      DateTime?
+  status        ScheduleStatus @default(OPEN)
+  confirmedAt   DateTime?
+  confirmedStart DateTime?
+  confirmedEnd   DateTime?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  
+  // リレーション
+  participants  Participant[]
+  availabilities Availability[]
+  
+  @@index([ownerEmail])
+  @@index([createdAt])
+}
+
+// 参加者モデル
+model Participant {
+  id          String   @id @default(cuid())
+  displayName String
+  color       String
+  email       String?
+  scheduleId  String
+  schedule    Schedule @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  
+  // リレーション
+  availabilities Availability[]
+  
+  @@index([scheduleId])
+  @@index([email])
+}
+
+// 空き時間モデル
+model Availability {
+  id            String      @id @default(cuid())
+  userId        String
+  startAt       DateTime
+  endAt         DateTime
+  source        AvailabilitySource @default(MANUAL)
+  scheduleId    String
+  schedule      Schedule    @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+  participantId String?
+  participant   Participant? @relation(fields: [participantId], references: [id], onDelete: Cascade)
+  createdAt     DateTime    @default(now())
+  
+  @@index([scheduleId])
+  @@index([participantId])
+  @@index([startAt, endAt])
+}
+
+// Enum定義
+enum ScheduleStatus {
+  OPEN
+  CONFIRMED
+  CANCELLED
+}
+
+enum AvailabilitySource {
+  MANUAL
+  NL
+  GOOGLE
+}
