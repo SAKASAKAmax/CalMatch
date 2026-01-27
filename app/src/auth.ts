@@ -22,8 +22,6 @@ async function refreshAccessToken(token: any) {
       throw refreshedTokens;
     }
 
-    console.log("Token refreshed successfully");
-
     return {
       ...token,
       accessToken: refreshedTokens.access_token,
@@ -58,7 +56,6 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     async jwt({ token, account }) {
       // 初回サインイン時にアクセストークンを保存
       if (account) {
-        console.log("Initial sign in, saving tokens");
         token.accessToken = account.access_token;
         token.refreshToken = account.refresh_token;
         token.expiresAt = account.expires_at;
@@ -71,7 +68,6 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       }
 
       // トークンが期限切れの場合はリフレッシュ
-      console.log("Access token expired, refreshing...");
       if (token.refreshToken) {
         return await refreshAccessToken(token);
       }

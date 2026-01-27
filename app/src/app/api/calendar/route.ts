@@ -8,8 +8,6 @@ import { auth } from '@/auth';
 
 // カレンダー一覧を取得
 async function fetchCalendarList(accessToken: string) {
-  console.log("Fetching calendar list with token:", accessToken?.substring(0, 20) + "...");
-  
   const res = await fetch(
     'https://www.googleapis.com/calendar/v3/users/me/calendarList',
     {
@@ -63,12 +61,6 @@ async function fetchCalendarEvents(
 export async function GET(request: Request) {
   try {
     const session = await auth();
-    
-    console.log("Session check:", {
-      hasSession: !!session,
-      hasAccessToken: !!session?.accessToken,
-      user: session?.user?.email,
-    });
     
     if (!session?.accessToken) {
       return NextResponse.json(
