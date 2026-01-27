@@ -1,0 +1,9 @@
+# Playwright MCP screenshots
+.playwright-mcp/
+
+# OS files
+.DS_Store
+
+# IDE
+.vscode/
+.idea/

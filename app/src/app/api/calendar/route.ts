@@ -147,8 +147,9 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: '不明なアクション' }, { status: 400 });
   } catch (error) {
     console.error('Googleカレンダー API エラー:', error);
+    const errorMessage = error instanceof Error ? error.message : 'カレンダーの取得に失敗しました';
     return NextResponse.json(
-      { error: 'カレンダーの取得に失敗しました' },
+      { error: errorMessage },
       { status: 500 }
     );
   }

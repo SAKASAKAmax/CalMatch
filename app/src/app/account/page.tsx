@@ -27,6 +27,12 @@ export default function AccountPage() {
       return;
     }
 
+    // セッションエラーがある場合は再ログインを促す
+    if (session?.error === "RefreshAccessTokenError" || session?.error === "NoRefreshToken") {
+      setCalendarError("セッションの有効期限が切れました。再度ログインしてください。");
+      return;
+    }
+
     // ローカルに保存された表示名を読み込み
     const savedName = localStorage.getItem("calmatch_display_name");
     if (savedName) {
