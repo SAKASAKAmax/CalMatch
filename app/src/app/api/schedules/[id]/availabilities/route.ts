@@ -34,10 +34,12 @@ export async function POST(
     const { id } = await params;
     const body = await request.json();
 
+    console.log('[API] New Availability Body:', JSON.stringify(body, null, 2));
+
     const newAvailability = await prisma.availability.create({
       data: {
         id: body.id,
-        userId: body.userId,
+        userId: body.userId, // ここが怪しい
         startAt: new Date(body.startAt),
         endAt: new Date(body.endAt),
         source: body.source || 'MANUAL',
@@ -47,9 +49,15 @@ export async function POST(
     });
 
     return NextResponse.json(newAvailability, { status: 201 });
-  } catch (error) {
+  } catch (error: any) {
     console.error('空き日程保存エラー:', error);
-    return NextResponse.json({ error: '保存に失敗しました' }, { status: 500 });
+    // 詳細なエラーレスポンスを返す（デバッグ用）
+    return NextResponse.json({
+      error: '保存に失敗しました',
+      details: error.message,
+      code: error.code,
+      meta: error.meta
+    }, { status: 500 });
   }
 }
 
