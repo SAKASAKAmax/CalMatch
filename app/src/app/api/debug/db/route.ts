@@ -1,32 +1,24 @@
 import { NextResponse } from 'next/server';
-import { Client } from 'pg';
+import { prisma } from '@/lib/prisma';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
     const connectionString = process.env.DATABASE_URL;
 
-    if (!connectionString) {
-        return NextResponse.json({ error: 'DATABASE_URL is not set' }, { status: 500 });
-    }
-
     // 安全のためパスワードをマスクして表示
-    const maskedUrl = connectionString.replace(/:([^:@]+)@/, ':****@');
-
-    const client = new Client({
-        connectionString,
-        ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : undefined,
-    });
+    const maskedUrl = connectionString
+        ? connectionString.replace(/:([^:@]+)@/, ':****@')
+        : 'Not Set';
 
     try {
-        await client.connect();
-        const result = await client.query('SELECT NOW()');
-        await client.end();
+        // Prismaを使って単純なクエリを実行（接続テスト）
+        const result = await prisma.$queryRaw`SELECT NOW()`;
 
         return NextResponse.json({
             status: 'success',
-            message: 'Connected to database successfully',
-            timestamp: result.rows[0].now,
+            message: 'Connected to database successfully via Prisma',
+            timestamp: result,
             url_debug: maskedUrl
         });
     } catch (error: any) {
@@ -34,6 +26,7 @@ export async function GET() {
             status: 'error',
             message: error.message,
             code: error.code,
+            meta: error.meta,
             url_debug: maskedUrl
         }, { status: 500 });
     }
