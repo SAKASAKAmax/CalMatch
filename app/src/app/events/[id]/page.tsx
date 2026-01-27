@@ -481,6 +481,15 @@ export default function EventPage({ params }: PageProps) {
                 👤 {currentUser.displayName}
               </span>
             )}
+            {/* 全員の空き時間ボタン */}
+            {allUsers.length >= 2 && (
+              <button
+                onClick={() => setShowMatchingModal(true)}
+                className="px-3 py-1.5 text-sm bg-green-600 hover:bg-green-700 text-white rounded-md transition-colors flex items-center gap-1"
+              >
+                🎯 全員の空き時間
+              </button>
+            )}
             <button
               onClick={handleCopyLink}
               className="px-3 py-1.5 text-sm bg-blue-600 hover:bg-blue-700 text-white rounded-md transition-colors"
