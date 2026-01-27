@@ -151,12 +151,29 @@ export default function Home() {
                   >
                     <div className="flex items-center justify-between">
                       <div className="flex-1">
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 flex-wrap">
                           <h3 className="font-semibold text-gray-800">
                             {schedule.title}
                           </h3>
-                          {schedule.role === 'owner' && (
+                          {/* ステータスバッジ */}
+                          {schedule.status === 'confirmed' && (
                             <span className="text-xs bg-gray-900 text-white px-2 py-0.5 rounded-full">
+                              ✓ 確定済み
+                            </span>
+                          )}
+                          {schedule.status === 'cancelled' && (
+                            <span className="text-xs bg-gray-400 text-white px-2 py-0.5 rounded-full">
+                              中止
+                            </span>
+                          )}
+                          {(!schedule.status || schedule.status === 'open') && (
+                            <span className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">
+                              調整中
+                            </span>
+                          )}
+                          {/* 役割バッジ */}
+                          {schedule.role === 'owner' && (
+                            <span className="text-xs bg-gray-700 text-white px-2 py-0.5 rounded-full">
                               作成者
                             </span>
                           )}
@@ -166,6 +183,26 @@ export default function Home() {
                             </span>
                           )}
                         </div>
+                        {/* 確定日時を表示 */}
+                        {schedule.status === 'confirmed' && schedule.confirmedSlot && (
+                          <p className="text-sm text-gray-700 mt-1 font-medium">
+                            📅 {new Date(schedule.confirmedSlot.startAt).toLocaleDateString('ja-JP', {
+                              month: 'long',
+                              day: 'numeric',
+                              weekday: 'short',
+                            })}
+                            {' '}
+                            {new Date(schedule.confirmedSlot.startAt).toLocaleTimeString('ja-JP', {
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })}
+                            〜
+                            {new Date(schedule.confirmedSlot.endAt).toLocaleTimeString('ja-JP', {
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })}
+                          </p>
+                        )}
                         {schedule.description && (
                           <p className="text-sm text-gray-500 mt-1">
                             {schedule.description}

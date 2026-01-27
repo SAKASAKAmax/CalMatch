@@ -429,6 +429,29 @@ export default function EventPage({ params }: PageProps) {
     }
   }, [scheduleId]);
 
+  // イベントを削除（作成者のみ）
+  const handleDeleteSchedule = useCallback(async () => {
+    if (!confirm('本当にこの日程調整を削除しますか？\nこの操作は取り消せません。')) return;
+    
+    try {
+      const res = await fetch(`/api/schedules/${scheduleId}`, {
+        method: 'DELETE',
+      });
+      
+      if (res.ok) {
+        // ローカルストレージもクリア
+        localStorage.removeItem(`calmatch_user_${scheduleId}`);
+        // トップページにリダイレクト
+        window.location.href = '/';
+      } else {
+        alert('削除に失敗しました');
+      }
+    } catch (error) {
+      console.error('削除処理エラー:', error);
+      alert('削除処理に失敗しました');
+    }
+  }, [scheduleId]);
+
   // 参加者を削除（自分のみ削除可能）
   const handleDeleteParticipant = useCallback(async (userId: string) => {
     // サーバーから参加者と空き日程を削除
@@ -623,6 +646,16 @@ export default function EventPage({ params }: PageProps) {
             >
               🔗 リンクをコピー
             </button>
+            {/* 作成者のみ：削除ボタン */}
+            {isOwner && (
+              <button
+                onClick={handleDeleteSchedule}
+                className="px-3 py-1.5 text-sm bg-gray-400 hover:bg-gray-500 text-white rounded-md transition-colors"
+                title="この日程調整を削除"
+              >
+                🗑️ 削除
+              </button>
+            )}
             {/* アカウント表示（右端） */}
             {currentUser && (
               <span className="text-sm text-gray-600 ml-2">

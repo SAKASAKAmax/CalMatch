@@ -77,3 +77,40 @@ export async function PATCH(
     return NextResponse.json({ error: '更新に失敗しました' }, { status: 500 });
   }
 }
+
+export async function DELETE(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id } = await params;
+    
+    const schedules = readSchedules();
+    const index = schedules.findIndex((s: any) => s.id === id);
+    
+    if (index === -1) {
+      return NextResponse.json({ error: 'スケジュールが見つかりません' }, { status: 404 });
+    }
+    
+    // スケジュールを削除
+    schedules.splice(index, 1);
+    writeSchedules(schedules);
+    
+    // 関連する参加者ファイルを削除
+    const participantsFile = path.join(DATA_DIR, `participants_${id}.json`);
+    if (fs.existsSync(participantsFile)) {
+      fs.unlinkSync(participantsFile);
+    }
+    
+    // 関連する空き日程ファイルを削除
+    const availabilitiesFile = path.join(DATA_DIR, `availabilities_${id}.json`);
+    if (fs.existsSync(availabilitiesFile)) {
+      fs.unlinkSync(availabilitiesFile);
+    }
+    
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error('スケジュール削除エラー:', error);
+    return NextResponse.json({ error: '削除に失敗しました' }, { status: 500 });
+  }
+}
