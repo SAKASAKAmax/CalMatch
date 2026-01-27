@@ -18,6 +18,7 @@ interface MatchingSlotsDisplayProps {
   userIds: string[];
   requiredDuration: number; // 分
   participantCount: number;
+  onShowDetail?: () => void;
 }
 
 export default function MatchingSlotsDisplay({
@@ -25,6 +26,7 @@ export default function MatchingSlotsDisplay({
   userIds,
   requiredDuration,
   participantCount,
+  onShowDetail,
 }: MatchingSlotsDisplayProps) {
   // マッチングスロットを計算
   const matchingSlots = useMemo(() => {
@@ -122,8 +124,19 @@ export default function MatchingSlotsDisplay({
         </div>
       )}
       
-      <div className="mt-3 text-xs text-gray-500 border-t border-green-200 pt-2">
-        {participantCount}人全員が空いている時間帯 ({matchingSlots.length}件)
+      <div className="mt-3 text-xs text-gray-500 border-t border-green-200 pt-2 flex items-center justify-between">
+        <span>{participantCount}人全員が空いている時間帯 ({matchingSlots.length}件)</span>
+        {matchingSlots.length > 0 && onShowDetail && (
+          <button
+            onClick={onShowDetail}
+            className="text-green-600 hover:text-green-800 font-medium flex items-center gap-1"
+          >
+            詳しく見る
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
+        )}
       </div>
     </div>
   );

@@ -16,6 +16,7 @@ import Link from 'next/link';
 import WeekCalendar from '@/components/WeekCalendar';
 import CalendarSidebar from '@/components/CalendarSidebar';
 import MatchingSlotsDisplay from '@/components/MatchingSlotsDisplay';
+import MatchingSlotsModal from '@/components/MatchingSlotsModal';
 import { Schedule, Availability, User } from '@/types';
 
 // ランダムID生成
@@ -56,6 +57,13 @@ export default function EventPage({ params }: PageProps) {
   
   // Googleカレンダー再取得用のキー
   const [calendarRefreshKey, setCalendarRefreshKey] = useState(0);
+  
+  // 提出状態管理
+  const [hasSubmitted, setHasSubmitted] = useState(false);
+  const [showSubmitSuccess, setShowSubmitSuccess] = useState(false);
+  
+  // マッチング結果ポップアップ
+  const [showMatchingModal, setShowMatchingModal] = useState(false);
 
   // ログインユーザーの表示名を初回のみ自動入力
   useEffect(() => {
@@ -267,6 +275,9 @@ export default function EventPage({ params }: PageProps) {
       ...prev.filter(av => !toDelete.includes(av.id)),
       newAvailability,
     ]);
+    
+    // 変更があったら未提出状態に戻す
+    setHasSubmitted(false);
   }, [scheduleId, availabilities, mergeAdjacentBlocks]);
 
   // 空き日程更新
@@ -293,6 +304,9 @@ export default function EventPage({ params }: PageProps) {
     });
 
     setAvailabilities(prev => prev.filter(av => av.id !== id));
+    
+    // 変更があったら未提出状態に戻す
+    setHasSubmitted(false);
   }, [scheduleId]);
 
   // 共有リンクをコピー
@@ -302,6 +316,22 @@ export default function EventPage({ params }: PageProps) {
       alert('リンクをコピーしました！');
     });
   }, []);
+
+  // 回答を提出
+  const handleSubmit = useCallback(() => {
+    setHasSubmitted(true);
+    setShowSubmitSuccess(true);
+    // 3秒後に成功メッセージを非表示
+    setTimeout(() => {
+      setShowSubmitSuccess(false);
+    }, 3000);
+  }, []);
+
+  // 現在のユーザーの空き時間数
+  const myAvailabilityCount = useMemo(() => {
+    if (!currentUser) return 0;
+    return availabilities.filter(av => av.userId === currentUser.id).length;
+  }, [availabilities, currentUser]);
 
   // 参加者を削除（自分のみ削除可能）
   const handleDeleteParticipant = useCallback(async (userId: string) => {
@@ -484,12 +514,13 @@ export default function EventPage({ params }: PageProps) {
                 userIds={allUsers.map(u => u.id)}
                 requiredDuration={schedule?.duration || 60}
                 participantCount={allUsers.length}
+                onShowDetail={() => setShowMatchingModal(true)}
               />
             </div>
           </div>
 
           {/* カレンダー */}
-          <div className="flex-1 overflow-hidden">
+          <div className="flex-1 overflow-hidden relative">
             <WeekCalendar
               key={calendarRefreshKey}
               users={allUsers}
@@ -501,8 +532,68 @@ export default function EventPage({ params }: PageProps) {
               onUpdateAvailability={handleUpdateAvailability}
               onDeleteAvailability={handleDeleteAvailability}
             />
+            
+            {/* フローティング提出ボタン */}
+            <div className="absolute bottom-6 right-6 flex flex-col items-end gap-3">
+              {/* 成功メッセージ */}
+              {showSubmitSuccess && (
+                <div className="bg-green-500 text-white px-6 py-3 rounded-lg shadow-lg flex items-center gap-2 animate-bounce">
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                  </svg>
+                  <span className="font-medium">回答を提出しました！</span>
+                </div>
+              )}
+              
+              {/* 提出ボタン */}
+              {myAvailabilityCount > 0 && (
+                <button
+                  onClick={handleSubmit}
+                  disabled={hasSubmitted}
+                  className={`px-6 py-3 rounded-lg shadow-lg font-medium transition-all flex items-center gap-2 ${
+                    hasSubmitted
+                      ? 'bg-gray-400 text-white cursor-default'
+                      : 'bg-green-600 hover:bg-green-700 text-white hover:scale-105'
+                  }`}
+                >
+                  {hasSubmitted ? (
+                    <>
+                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                      </svg>
+                      提出済み ({myAvailabilityCount}件)
+                    </>
+                  ) : (
+                    <>
+                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                      </svg>
+                      回答を提出 ({myAvailabilityCount}件)
+                    </>
+                  )}
+                </button>
+              )}
+              
+              {/* 空き時間がない場合のヒント */}
+              {myAvailabilityCount === 0 && !showSubmitSuccess && (
+                <div className="bg-white border border-gray-300 text-gray-600 px-4 py-2 rounded-lg shadow text-sm">
+                  📌 カレンダーをドラッグして空き時間を登録してください
+                </div>
+              )}
+            </div>
           </div>
         </div>
+      )}
+
+      {/* マッチング結果モーダル */}
+      {showMatchingModal && (
+        <MatchingSlotsModal
+          availabilities={availabilities}
+          userIds={allUsers.map(u => u.id)}
+          requiredDuration={schedule?.duration || 60}
+          participantCount={allUsers.length}
+          onClose={() => setShowMatchingModal(false)}
+        />
       )}
     </div>
   );
