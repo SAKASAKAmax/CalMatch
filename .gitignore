@@ -27,3 +27,6 @@ npm-debug.log*
 # Secrets
 *.pem
 *.key
+
+# Secure Docs
+docs/DEV_CREDENTIALS.md
