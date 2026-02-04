@@ -13,6 +13,7 @@
 import { useState, useEffect, useCallback, use, useMemo } from 'react';
 import { useSession } from 'next-auth/react';
 import Link from 'next/link';
+import { toast } from 'sonner';
 import WeekCalendar from '@/components/WeekCalendar';
 import CalendarSidebar from '@/components/CalendarSidebar';
 import MatchingSlotsDisplay from '@/components/MatchingSlotsDisplay';
@@ -36,36 +37,35 @@ interface PageProps {
 export default function EventPage({ params }: PageProps) {
   const { id: scheduleId } = use(params);
   const { data: session } = useSession();
-  
+
   const [schedule, setSchedule] = useState<Schedule | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
-  
+
   // 現在のユーザー情報（オーナーまたはゲスト）
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [showNameModal, setShowNameModal] = useState(false);
   const [guestName, setGuestName] = useState('');
-  
+
   // 参加者リスト
   const [participants, setParticipants] = useState<User[]>([]);
-  
+
   // 空き日程
   const [availabilities, setAvailabilities] = useState<Availability[]>([]);
 
   // 表示するユーザーのID（Set）
   const [visibleUserIds, setVisibleUserIds] = useState<Set<string>>(new Set());
   const [hasInitializedName, setHasInitializedName] = useState(false);
-  
+
   // Googleカレンダー再取得用のキー
   const [calendarRefreshKey, setCalendarRefreshKey] = useState(0);
-  
+
   // 提出状態管理
   const [hasSubmitted, setHasSubmitted] = useState(false);
-  const [showSubmitSuccess, setShowSubmitSuccess] = useState(false);
-  
+
   // マッチング結果ポップアップ
   const [showMatchingModal, setShowMatchingModal] = useState(false);
-  
+
   // 日程確定モーダル
   const [showConfirmModal, setShowConfirmModal] = useState(false);
 
@@ -207,7 +207,7 @@ export default function EventPage({ params }: PageProps) {
     newBlock: Availability
   ): { merged: Availability; toDelete: string[] } => {
     // 同じユーザー・同じ日のブロックを取得
-    const sameUserSameDayBlocks = blocks.filter(b => 
+    const sameUserSameDayBlocks = blocks.filter(b =>
       b.userId === newBlock.userId &&
       b.startAt.toDateString() === newBlock.startAt.toDateString()
     );
@@ -279,7 +279,7 @@ export default function EventPage({ params }: PageProps) {
       ...prev.filter(av => !toDelete.includes(av.id)),
       newAvailability,
     ]);
-    
+
     // 変更があったら未提出状態に戻す
     setHasSubmitted(false);
   }, [scheduleId, availabilities, mergeAdjacentBlocks]);
@@ -293,7 +293,7 @@ export default function EventPage({ params }: PageProps) {
       body: JSON.stringify({ availabilityId: id, updates }),
     });
 
-    setAvailabilities(prev => 
+    setAvailabilities(prev =>
       prev.map(av => av.id === id ? { ...av, ...updates } : av)
     );
   }, [scheduleId]);
@@ -308,7 +308,7 @@ export default function EventPage({ params }: PageProps) {
     });
 
     setAvailabilities(prev => prev.filter(av => av.id !== id));
-    
+
     // 変更があったら未提出状態に戻す
     setHasSubmitted(false);
   }, [scheduleId]);
@@ -317,18 +317,15 @@ export default function EventPage({ params }: PageProps) {
   const handleCopyLink = useCallback(() => {
     const url = window.location.href;
     navigator.clipboard.writeText(url).then(() => {
-      alert('リンクをコピーしました！');
+      toast.success('リンクをコピーしました！');
     });
   }, []);
 
   // 回答を提出
   const handleSubmit = useCallback(() => {
     setHasSubmitted(true);
-    setShowSubmitSuccess(true);
-    // 3秒後に成功メッセージを非表示
-    setTimeout(() => {
-      setShowSubmitSuccess(false);
-    }, 3000);
+    setHasSubmitted(true);
+    toast.success('回答を提出しました！');
   }, []);
 
   // 現在のユーザーの空き時間数
@@ -341,8 +338,8 @@ export default function EventPage({ params }: PageProps) {
   const isOwner = useMemo(() => {
     if (!currentUser || !schedule) return false;
     // ownerIdと一致するか、またはownerEmailと一致するか
-    return currentUser.id === schedule.ownerId || 
-           (session?.user?.email && session.user.email === schedule.ownerEmail);
+    return currentUser.id === schedule.ownerId ||
+      (session?.user?.email && session.user.email === schedule.ownerEmail);
   }, [currentUser, schedule, session]);
 
   // 日程確定処理
@@ -359,7 +356,7 @@ export default function EventPage({ params }: PageProps) {
           },
         }),
       });
-      
+
       if (res.ok) {
         const updated = await res.json();
         setSchedule({
@@ -375,20 +372,21 @@ export default function EventPage({ params }: PageProps) {
     } catch (error) {
       console.error('確定処理エラー:', error);
       alert('確定処理に失敗しました');
+      toast.error('確定処理に失敗しました');
     }
   }, [scheduleId]);
 
   // 調整中止（キャンセル）処理
   const handleCancelSchedule = useCallback(async () => {
     if (!confirm('本当に調整を中止しますか？')) return;
-    
+
     try {
       const res = await fetch(`/api/schedules/${scheduleId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: 'cancelled' }),
       });
-      
+
       if (res.ok) {
         const updated = await res.json();
         setSchedule({
@@ -399,7 +397,7 @@ export default function EventPage({ params }: PageProps) {
       }
     } catch (error) {
       console.error('中止処理エラー:', error);
-      alert('中止処理に失敗しました');
+      toast.error('中止処理に失敗しました');
     }
   }, [scheduleId]);
 
@@ -409,12 +407,12 @@ export default function EventPage({ params }: PageProps) {
       const res = await fetch(`/api/schedules/${scheduleId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ 
+        body: JSON.stringify({
           status: 'open',
           confirmedSlot: null,
         }),
       });
-      
+
       if (res.ok) {
         const updated = await res.json();
         setSchedule({
@@ -425,30 +423,30 @@ export default function EventPage({ params }: PageProps) {
       }
     } catch (error) {
       console.error('再開処理エラー:', error);
-      alert('再開処理に失敗しました');
+      toast.error('再開処理に失敗しました');
     }
   }, [scheduleId]);
 
   // イベントを削除（作成者のみ）
   const handleDeleteSchedule = useCallback(async () => {
     if (!confirm('本当にこの日程調整を削除しますか？\nこの操作は取り消せません。')) return;
-    
+
     try {
       const res = await fetch(`/api/schedules/${scheduleId}`, {
         method: 'DELETE',
       });
-      
+
       if (res.ok) {
         // ローカルストレージもクリア
         localStorage.removeItem(`calmatch_user_${scheduleId}`);
         // トップページにリダイレクト
         window.location.href = '/';
       } else {
-        alert('削除に失敗しました');
+        toast.error('削除に失敗しました');
       }
     } catch (error) {
       console.error('削除処理エラー:', error);
-      alert('削除処理に失敗しました');
+      toast.error('削除処理に失敗しました');
     }
   }, [scheduleId]);
 
@@ -603,7 +601,7 @@ export default function EventPage({ params }: PageProps) {
                 作成者: {schedule?.ownerName} | 参加者: {allUsers.length}人
                 {schedule?.duration && (
                   <span className="ml-2 px-2 py-0.5 bg-gray-100 text-gray-600 rounded text-xs">
-                    🕐 {schedule.duration >= 60 
+                    🕐 {schedule.duration >= 60
                       ? `${Math.floor(schedule.duration / 60)}時間${schedule.duration % 60 > 0 ? `${schedule.duration % 60}分` : ''}`
                       : `${schedule.duration}分`
                     }
@@ -726,7 +724,7 @@ export default function EventPage({ params }: PageProps) {
                 onGoogleCalendarChange={handleGoogleCalendarChange}
               />
             </div>
-            
+
             {/* マッチング結果表示 */}
             <div className="p-3 border-t border-gray-100 flex-shrink-0 overflow-y-auto max-h-80">
               <MatchingSlotsDisplay
@@ -752,29 +750,18 @@ export default function EventPage({ params }: PageProps) {
               onUpdateAvailability={handleUpdateAvailability}
               onDeleteAvailability={handleDeleteAvailability}
             />
-            
+
             {/* フローティング提出ボタン */}
             <div className="absolute bottom-6 right-6 flex flex-col items-end gap-3">
-              {/* 成功メッセージ */}
-              {showSubmitSuccess && (
-                <div className="bg-gray-900 text-white px-6 py-3 rounded-lg shadow-lg flex items-center gap-2 animate-bounce">
-                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                  </svg>
-                  <span className="font-medium">回答を提出しました！</span>
-                </div>
-              )}
-              
               {/* 提出ボタン */}
               {myAvailabilityCount > 0 && (
                 <button
                   onClick={handleSubmit}
                   disabled={hasSubmitted}
-                  className={`px-6 py-3 rounded-lg shadow-lg font-medium transition-all flex items-center gap-2 ${
-                    hasSubmitted
+                  className={`px-6 py-3 rounded-lg shadow-lg font-medium transition-all flex items-center gap-2 ${hasSubmitted
                       ? 'bg-gray-400 text-white cursor-default'
                       : 'bg-gray-900 hover:bg-gray-800 text-white hover:scale-105'
-                  }`}
+                    }`}
                 >
                   {hasSubmitted ? (
                     <>
@@ -793,9 +780,9 @@ export default function EventPage({ params }: PageProps) {
                   )}
                 </button>
               )}
-              
+
               {/* 空き時間がない場合のヒント */}
-              {myAvailabilityCount === 0 && !showSubmitSuccess && (
+              {myAvailabilityCount === 0 && !hasSubmitted && (
                 <div className="bg-white border border-gray-300 text-gray-600 px-4 py-2 rounded-lg shadow text-sm">
                   📌 カレンダーをドラッグして空き時間を登録してください
                 </div>
